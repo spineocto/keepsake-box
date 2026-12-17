@@ -129,7 +129,8 @@ THINGS.film = (it) => {
 function feltOctopus(it){
   const c = it.color || '#8fb0e6', spotC = it.spots || '#9673d4', octo = new THREE.Group();
   const SPOTS = [[-.35, .55, .76, .24], [.3, .72, .62, .19], [.62, .35, .7, .2], [-.7, .25, .62, .15], [0, .92, .38, .15], [-.15, .2, -.97, .22], [.6, .5, -.6, .2], [-.62, .62, -.45, .18]];
-  const plush = it.material === 'plush';
+  // 小玩偶 toy：短絨布縫起來的玩偶（舊名 plush，留著當別名）
+  const plush = it.material === 'toy' || it.material === 'plush';
   const headTex = feltPatches(plush ? plushTex(c, 3) : woolTex(c, 3), SPOTS.map(q => [new THREE.Vector3(q[0], q[1], q[2]).normalize(), Math.asin(Math.min(.99, q[3])), spotC]), plush);
   const headM = plush ? (m => { m.bumpMap = pileBump().clone(); m.bumpMap.repeat.set(8, 4); m.bumpMap.needsUpdate = true; return m; })(plushMat(headTex, c)) : addDetail(woolMat(headTex, {rim:.35, soft:.14}), [14, 7]);
   const armM = plush ? (m => { m.bumpMap = pileBump().clone(); m.bumpMap.repeat.set(6, 2); m.bumpMap.needsUpdate = true; return m; })(plushMat(plushTex(c, 7), c)) : addDetail(woolMat(woolTex(c, 7), {rim:.35, soft:.14}), [10, 3]), whiteM = plush ? plushMat(plushTex('#f6f1e8', 9, 256), '#f6f1e8') : woolMat(woolTex('#f6f1e8', 9, {size:256})), spotM = woolMat(woolTex(spotC, 11, {size:256}));

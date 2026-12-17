@@ -8,8 +8,22 @@
   "from": "我",               // 送禮的人，吊牌寫「from {from}」，火漆預設壓 from 的第一個字
   "title": "給你的禮物盒",     // 瀏覽器分頁標題
 
-  "lid": {"title": "Merry Christmas", "subtitle": "給 你"},   // 盒蓋上那張小卡；"lid": false 不要卡
-  "tag": {"to": "給 你", "from": "from 我"},                 // 掛在蝴蝶結上的小吊牌；"tag": false 不要吊牌
+  "lid": {                    // 盒蓋上那張小卡；"lid": false 不要卡
+    "title": "Merry Christmas", "subtitle": "給 你", "date": "12 · 25",
+    "color": "#2f4a3a",       // 卡紙顏色（預設跟 palette 的紙色）
+    "ink": "#f3e6cf",         // 大字顏色
+    "accent": "#d9b26a",      // 框線和副標顏色
+    "font": "hand",           // "latin" 花體英文 | "hand" 手寫（標題有中文時自動用 hand）
+    "border": true,           // false 不要雙框線
+    "size": 1                 // 卡片大小倍率
+  },
+  "tag": {                    // 繫在蝴蝶結上的小吊牌；"tag": false 不要吊牌
+    "to": "給 你", "from": "from 我",
+    "color": "#b8423a", "ink": "#fbefe0", "accent": "#f6d9a8",   // 紙色、第一行字色、第二行字色
+    "heart": true,            // 底下的小愛心；false 不畫
+    "doodle": "✶",            // 換掉愛心，畫一個小字或符號
+    "twine": "#e8dcc4"        // 綁吊牌的細繩顏色（也可以寫在 colors.twine）
+  },
 
   "wrap": {                   // 外面的包裝紙
     "material": "stamped",    // kraft 牛皮紙 | crumpled 揉過的牛皮紙 | stamped 手蓋印章 | washi 和紙 | card 霧面卡紙 | linen 亞麻布 | velvet 絨布
@@ -53,8 +67,8 @@
 | `musicbox` | 旋轉木馬八音盒，木底座、黃銅牌 | `number`：銅牌上的數字；`engrave` |
 | `snowglobe` | 水晶球，裡面一間積雪的小屋和雪松 | |
 | `hedgehog` | 黏土刺蝟，抱著一顆紅心 | `body` 身體色、`heart` 心的顏色 |
-| `octopus` | 小章魚 | `material`: `plush` 毛絨 / `felt` 羊毛氈 / `crochet` 鉤針 |
-| `stocking` | 毛線聖誕襪，雪花針織、毛絨白邊 | |
+| `octopus` | 小章魚 | `material`: `toy` 小玩偶 / `felt` 羊毛氈 / `crochet` 鉤針 |
+| `stocking` | 毛線聖誕襪，雪花針織、蓬蓬白邊 | |
 | `boat` | 寫過字的手工紙摺的小船，木頭小水面 | |
 | `ticket` | 厚卡紙票根，凸版印字、打孔撕線 | `label` 大字、`date`、`serial` |
 | `film` | 兩格捲起來的 35mm 膠片 | `film: {type: "slide" \| "negative", frames: ["snow", "lake", "stars" 或圖片網址]}` |
@@ -73,7 +87,7 @@
 ```jsonc
 {
   "preset": "fox",            // fox cat bunny bear dog mouse bird frog，只是起點
-  "material": "felt",         // clay 黏土 | plush 毛絨 | felt 羊毛氈 | crochet 鉤針 | wood 木頭
+  "material": "felt",         // clay 黏土 | toy 小玩偶 | felt 羊毛氈 | crochet 鉤針 | wood 木頭
   "materials": {"ears": "clay"},   // 個別部位換材質：body belly head snout ears paws tail wings spots
   "color": "#d9783a",         // 主色
   "belly": "#f6ead8",         // 肚子那塊；false 不要

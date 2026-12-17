@@ -59,11 +59,14 @@ if (!PETAL) lid.add(mesh(wrappedPart(PW, LH, PD, BH, GH), [wEnd, wEnd, wTop, kra
 lid.position.y = BH + .004;
 // 蓋子上的卡片
 const L = R.lid || {}; let lidCard = null;
-if (R.lid !== false){ const cw = 1400, ch = 900, w = Math.min(LW*.5, 4.2), h = w*ch/cw;
-  const front = canvasTex(cw, ch, g => { paperFill(g, cw, ch, PAL.paper, 30); g.strokeStyle = PAL.accent; g.globalAlpha = .7; g.lineWidth = 4; g.strokeRect(40, 40, cw - 80, ch - 80); g.lineWidth = 2; g.strokeRect(54, 54, cw - 108, ch - 108); g.globalAlpha = 1;
-    g.fillStyle = PAL.ink; g.textAlign = 'center'; g.textBaseline = 'middle'; let fs = 190; g.font = `${fs}px ${FONT_LAT}`; while (g.measureText(L.title || 'Merry Christmas').width > cw*.82){ fs -= 8; g.font = `${fs}px ${FONT_LAT}`; } g.fillText(L.title || 'Merry Christmas', cw/2, ch*.44);
-    if (L.subtitle){ g.font = `64px ${FONT_HAND}`; g.fillStyle = PAL.accent; g.fillText(L.subtitle, cw/2, ch*.66); }
-    if (L.date){ g.font = `46px ${FONT_LAT}`; g.fillStyle = mixHex(PAL.ink, '#ffffff', .4); g.textAlign = 'right'; g.fillText(L.date, cw - 90, ch - 100); } });
+if (R.lid !== false){ const cw = 1400, ch = 900, w = Math.min(LW*.5, 4.2)*(L.size || 1), h = w*ch/cw;
+  // 卡片的字和顏色都能換：title / subtitle / date / color 紙色 / ink 主字色 / accent 框線和副標 / font "latin"|"hand" / border false 不要框 / size 卡片寬
+  const LC = L.color || PAL.paper, LI = L.ink || PAL.ink, LA = L.accent || PAL.accent, LT = L.title ?? 'Merry Christmas', LF = L.font === 'hand' || (L.font !== 'latin' && /[^\x00-\x7f]/.test(LT)) ? FONT_HAND : FONT_LAT;
+  const front = canvasTex(cw, ch, g => { paperFill(g, cw, ch, LC, 30);
+    if (L.border !== false){ g.strokeStyle = LA; g.globalAlpha = .7; g.lineWidth = 4; g.strokeRect(40, 40, cw - 80, ch - 80); g.lineWidth = 2; g.strokeRect(54, 54, cw - 108, ch - 108); g.globalAlpha = 1; }
+    g.fillStyle = LI; g.textAlign = 'center'; g.textBaseline = 'middle'; let fs = LF === FONT_HAND ? 210 : 190; g.font = `${fs}px ${LF}`; while (g.measureText(LT).width > cw*.82){ fs -= 8; g.font = `${fs}px ${LF}`; } g.fillText(LT, cw/2, ch*(L.subtitle ? .44 : .5));
+    if (L.subtitle){ g.font = `64px ${FONT_HAND}`; g.fillStyle = LA; g.fillText(L.subtitle, cw/2, ch*.66); }
+    if (L.date){ g.font = `46px ${FONT_LAT}`; g.fillStyle = mixHex(LI, LC, .4); g.textAlign = 'right'; g.fillText(L.date, cw - 90, ch - 100); } });
   const card = paperPiece(rectShape(w, h, .02), w, h, front, null, {thick:.025, bend:.03, wave:.02});
   card.rotation.x = -Math.PI/2; card.rotation.z = .04; card.position.set(-LW*.12, LH + .03, LD*.08); lid.add(card); lidCard = card; }
 // 緞帶：細細薄薄的絲緞，繞整個盒子十字一圈（蓋子和盒身都繞到），蝴蝶結兩個空空的圈、一個小結、兩條往不同方向躺的燕尾
@@ -97,19 +100,22 @@ for (const [ang, want, sx] of [[.7, 1.3, 1], [3.75, 1.2, -1]]){ const d = new TH
   for (let i = 0; i <= 10; i++){ const f = i/10; pts.push(d.clone().multiplyScalar(.06 + f*ln).addScaledVector(sd, .09*Math.sin(f*Math.PI)*sx).setY(-.036 + .045*Math.sin(f*Math.PI*1.6)**2*(1 - f*.5))); }
   tails.add(ribbonStrip(pts, s => .22*(.72 + .28*Math.min(1, s*3)), .004, () => sd.clone(), ribM, {notch:.12})); }
 // 小吊牌：奶油色紙卡，剪掉兩個角、打一個洞，用細繩繫在蝴蝶結上。字是手寫的「給誰／誰送的」
-if (R.tag !== false){ const tw = .62*RS, th = .87*RS, cw = 400, ch = 560;
+// 吊牌也能換：to / from 兩行字，color 紙色，ink 字色，accent 第二行顏色，heart false 不畫小愛心，doodle 換成別的小字或符號
+const TG = R.tag || {};
+if (R.tag !== false){ const tw = .62*RS, th = .87*RS, cw = 400, ch = 560, TC = TG.color || PAL.paper, TI = TG.ink || PAL.ink, TA = TG.accent || PAL.accent;
   const tagTex = canvasTex(cw, ch, (g, w, h) => { const r = rnd(701); g.clearRect(0, 0, w, h);
-    g.beginPath(); g.moveTo(70, 0); g.lineTo(w - 70, 0); g.lineTo(w, 70); g.lineTo(w, h); g.lineTo(0, h); g.lineTo(0, 70); g.closePath(); g.save(); g.clip(); paperFill(g, w, h, PAL.paper, 61);
+    g.beginPath(); g.moveTo(70, 0); g.lineTo(w - 70, 0); g.lineTo(w, 70); g.lineTo(w, h); g.lineTo(0, h); g.lineTo(0, 70); g.closePath(); g.save(); g.clip(); paperFill(g, w, h, TC, 61);
     for (let i = 0; i < 2000; i++){ g.strokeStyle = r() < .5 ? 'rgba(255,250,240,.35)' : 'rgba(170,140,100,.16)'; g.lineWidth = .7; const x = r()*w, y = r()*h, a = r()*7, l = 4 + r()*14; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a)*l, y + Math.sin(a)*l); g.stroke(); }
     g.restore(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(w/2, 62, 18, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over';
     g.strokeStyle = 'rgba(150,120,85,.6)'; g.lineWidth = 3; g.beginPath(); g.arc(w/2, 62, 21, 0, 7); g.stroke();
     const fit = (txt, font, max, size) => { let fs = size; g.font = `${fs}px ${font}`; while (g.measureText(txt).width > max && fs > 24){ fs -= 3; g.font = `${fs}px ${font}`; } };
-    g.fillStyle = PAL.ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = TI; g.textAlign = 'center'; g.textBaseline = 'middle';
     const L1 = R.tag?.to ?? (R.to ? '給 ' + R.to : 'Merry Christmas'), L2 = R.tag?.from ?? (R.from ? 'from ' + R.from : '');
     fit(L1, FONT_HAND, w*.8, 62); g.fillText(L1, w/2, 250);
-    if (L2){ fit(L2, FONT_LAT, w*.75, 64); g.fillStyle = PAL.accent; g.fillText(L2, w/2, 345); }
+    if (L2){ fit(L2, /[^\x00-\x7f]/.test(L2) ? FONT_HAND : FONT_LAT, w*.75, 64); g.fillStyle = TA; g.fillText(L2, w/2, 345); }
     // 一顆小小的手畫愛心
-    g.strokeStyle = PAL.ink; g.globalAlpha = .75; g.lineWidth = 3.5; g.lineCap = 'round'; const hx = w/2, hy = 440; g.beginPath(); g.moveTo(hx, hy + 26); g.bezierCurveTo(hx - 46, hy - 6, hx - 22, hy - 38, hx, hy - 12); g.bezierCurveTo(hx + 22, hy - 38, hx + 46, hy - 6, hx, hy + 26); g.stroke(); g.globalAlpha = 1; });
+    if (TG.doodle){ g.globalAlpha = .8; fit(String(TG.doodle), FONT_HAND, w*.6, 60); g.fillStyle = TI; g.fillText(String(TG.doodle), w/2, 440); g.globalAlpha = 1; }
+    else if (TG.heart !== false){ g.strokeStyle = TI; g.globalAlpha = .75; g.lineWidth = 3.5; g.lineCap = 'round'; const hx = w/2, hy = 440; g.beginPath(); g.moveTo(hx, hy + 26); g.bezierCurveTo(hx - 46, hy - 6, hx - 22, hy - 38, hx, hy - 12); g.bezierCurveTo(hx + 22, hy - 38, hx + 46, hy - 6, hx, hy + 26); g.stroke(); g.globalAlpha = 1; } });
   const tagM = new THREE.MeshStandardMaterial({map:tagTex, roughness:1, alphaTest:.5, side:THREE.DoubleSide, transparent:true}); fadeMs.push(tagM);
   // 吊牌平平躺在蓋子上（避開緞帶），繩子從蝴蝶結的結裡鑽出來，貼著紙面彎過去，跨過緞帶的地方跟著墊高，最後穿過吊牌的洞
   const tr = .5, ext = (tw*Math.abs(Math.cos(tr)) + th*Math.abs(Math.sin(tr)))/2, tx = Math.min(LW/2 - ext - .15, RX + RW/2 + .12 + ext), tz = Math.min(LD*.27, LD/2 - th*.7);
@@ -121,7 +127,7 @@ if (R.tag !== false){ const tw = .62*RS, th = .87*RS, cw = 400, ch = 560;
   // 穿過洞：往下鑽到吊牌底下，再從洞邊翻上來繞一個小圈
   const hd = new THREE.Vector3(0, 1, 0).applyEuler(tag.rotation).setY(0).normalize(); pts.pop();
   pts.push(hole.clone().addScaledVector(hd, -.07).setY(LH + SR + .012), hole.clone().setY(LH + .004), hole.clone().addScaledVector(hd, .05).setY(LH + .002), hole.clone().addScaledVector(hd, .07).addScaledVector(side, .05).setY(LH + SR + .01), hole.clone().addScaledVector(side, .07).setY(LH + SR + .012));
-  const strM = new THREE.MeshStandardMaterial({color:PAL.twine || '#a98a62', roughness:1, transparent:true}); fadeMs.push(strM);
+  const strM = new THREE.MeshStandardMaterial({color:TG.twine || PAL.twine || '#a98a62', roughness:1, transparent:true}); fadeMs.push(strM);
   const str = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 90, SR, 6), strM); str.castShadow = true; ribbon.add(str); }
 
 // ---- 花瓣式包裝（R.box.open = 'petal'）：沒有盒蓋。一張牛皮紙把東西包成一份禮物；拆的時候四面紙往外倒、平平攤在桌上 ----

@@ -1,6 +1,6 @@
 // ================= 捏一隻自己家的動物：critter =================
 // 配方：{"thing":"critter", "critter":{...}}。全部欄位都可省略；preset 給一個起點，其他欄位蓋過它。
-// 任何形狀都能套任何材質：material = clay 黏土 | plush 毛絨 | felt 羊毛氈 | crochet 鉤針 | wood 木頭 | 也可以每個部位自己指定
+// 任何形狀都能套任何材質：material = clay 黏土 | toy 小玩偶 | felt 羊毛氈 | crochet 鉤針 | wood 木頭 | 也可以每個部位自己指定
 // 座標：動物面向 +z（面向看的人），y 往上，坐姿身高大約 2。
 const CRITTER_PRESETS = {
   fox:    {color:'#d9783a', belly:'#f6ead8', body:[.55, .62, .5], head:.5, snout:{len:.42, size:.2, color:'#f6ead8'}, ears:{shape:'pointy', size:.34, inner:'#f6ead8', tip:'#3b2a24'}, tail:{shape:'fluffy', length:1.25, size:.3, tip:'#f6ead8'}, paws:'#3b2a24', eyes:{type:'safety'}, nose:'#2b211e'},
@@ -15,16 +15,18 @@ const CRITTER_PRESETS = {
 
 // 自己的材質（任何 agent 都能加）：在 scripts 裡寫 CRITTER_MATS.名字 = {make:(顏色, seed) => 材質, dress:(mesh, group, 顏色) => {...可選：加殼層、毛束}}
 const CRITTER_MATS = {};
+// 舊名 plush 指的是小玩偶 toy；真正的毛絨 plush 等材質庫的那一份放進來（CRITTER_MATS.plush）就會接手
+const _matAlias = n => n === 'plush' && !CRITTER_MATS.plush ? 'toy' : n;
 THINGS.critter = (it) => {
   const S = Object.assign({}, CRITTER_PRESETS[(it.critter && it.critter.preset) || it.preset] || CRITTER_PRESETS.bear, it.critter || {});
   const sub = (k, d) => S[k] === false || S[k] === null ? null : Object.assign({}, d || {}, (CRITTER_PRESETS[S.preset] || {})[k] || {}, typeof S[k] === 'object' && !Array.isArray(S[k]) ? S[k] : {});
-  const g = new THREE.Group(), seed = S.seed || 7, matName = S.material || it.material || 'clay', base = S.color || it.color || '#c9a27a';
-  const fuzzy = m => m === 'felt' || m === 'plush';
+  const g = new THREE.Group(), seed = S.seed || 7, matName = _matAlias(S.material || it.material || 'clay'), base = S.color || it.color || '#c9a27a';
+  const fuzzy = m => m === 'felt' || m === 'toy';
   // ---- 材質：一個名字 → 一種手作的料子 ----
   const cache = {};
-  const MAT = (name, col, k = 0) => { const key = name + col + (name === 'crochet' ? k : ''); if (cache[key]) return cache[key]; let m;
+  const MAT = (name, col, k = 0) => { name = _matAlias(name); const key = name + col + (name === 'crochet' ? k : ''); if (cache[key]) return cache[key]; let m;
     if (CRITTER_MATS[name]) m = CRITTER_MATS[name].make(col, seed + k);
-    else if (name === 'plush'){ m = plushMat(plushTex(col, seed + k), col); m.bumpMap = pileBump().clone(); m.bumpMap.repeat.set(6, 3); m.bumpMap.needsUpdate = true; }
+    else if (name === 'toy'){ m = plushMat(plushTex(col, seed + k), col); m.bumpMap = pileBump().clone(); m.bumpMap.repeat.set(6, 3); m.bumpMap.needsUpdate = true; }
     else if (name === 'felt') m = addDetail(woolMat(woolTex(col, seed + k, {size:512}), {rim:.35, soft:.14}), [10, 5]);
     else if (name === 'crochet') m = yarnMat(crochetTex(col, 22, r => Math.max(8, Math.round(40*Math.sin(Math.PI*(r + .5)/22))), {seed:seed + k}), col);
     else if (name === 'wood'){ m = new THREE.MeshStandardMaterial({map:canvasTex(512, 512, (x, w, h) => { const r = rnd(seed + k), T = _toneOf(col); x.fillStyle = T(0); x.fillRect(0, 0, w, h);
@@ -121,7 +123,7 @@ THINGS.critter = (it) => {
     if (x.rotate) m.rotation.set(...x.rotate.map(d => d*Math.PI/180)); g.add(m); });
   // ---- 料子的邊：毛絨、羊毛氈的輪廓會毛一點 ----
   if (CRITTER_MATS[matName] && CRITTER_MATS[matName].dress){ g.updateMatrixWorld(true); [body, head, parts.belly, parts.snout].filter(Boolean).forEach(t => CRITTER_MATS[matName].dress(t, g, t === parts.belly ? S.belly : t === parts.snout ? ((S.snout && S.snout.color) || base) : base)); }
-  else if (fuzzy(matName) && S.fuzz !== false){ [body, head].forEach(t => edgeFuzz(t, base, matName === 'plush' ? {len:.035, layers:8, rep:[30, 15]} : {len:.025, layers:7, rep:[24, 12]})); }
+  else if (fuzzy(matName) && S.fuzz !== false){ [body, head].forEach(t => edgeFuzz(t, base, matName === 'toy' ? {len:.035, layers:8, rep:[30, 15]} : {len:.025, layers:7, rep:[24, 12]})); }
   g.scale.setScalar(S.scale || 1);
   return {obj:g, h:2.2, back:'tag'};
 };
