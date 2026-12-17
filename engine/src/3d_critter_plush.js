@@ -24,12 +24,15 @@
   const furGrey = () => grey || (grey = canvasTex(512, 512, (g, w, h) => { const r = rnd(502); g.fillStyle = '#d8d8d8'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 9000; i++){ const x = r()*w, y = r()*h, l = 4 + r()*12, a = Math.PI/2 + (r() - .5)*.6; g.strokeStyle = r() < .5 ? 'rgba(120,120,120,.25)' : 'rgba(255,255,255,.3)'; g.lineWidth = .8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a)*l, y + Math.sin(a)*l); g.stroke(); } }, [3, 3]));
   const big = (L = 0) => clumpTex(521 + (L > .45 ? 1000 : 0), 340, 11, 9, L > .45 ? .88 : .7), mid = (L = 0) => clumpTex(571 + (L > .45 ? 1000 : 0), 700, 7, 6, L > .45 ? .85 : .65), small = (L = 0) => clumpTex(561 + (L > .45 ? 1000 : 0), 1500, 4, 4, L > .45 ? .82 : .6);
+  const furLen = R => Math.max(.03, Math.min(.16, R*.17));
   CRITTER_MATS.plush = { all: true,
+    // 五官要浮出來多少：大約毛長的六成，埋在毛裡、但不被蓋住
+    lift: R => furLen(R)*.75,
     make: (c) => new THREE.MeshStandardMaterial({color:new THREE.Color(c).multiplyScalar(root(c)), roughness:1}),
     dress: (mesh, parent, c, feats = [], others = []) => { const geo = mesh.geometry; geo.computeBoundingSphere(); if (!geo.attributes.normal) geo.computeVertexNormals();
       const ws = new THREE.Vector3(); mesh.getWorldScale(ws); const R = geo.boundingSphere.radius*Math.max(ws.x, ws.y, ws.z);
       // 部位越大毛越長：身體 ~.15、頭 ~.09、腳和嘴 ~.035
-      const len = Math.max(.03, Math.min(.16, R*.17)), am = (R < .3 ? small(lum(c)) : R < .55 ? mid(lum(c)) : big(lum(c))).clone();
+      const len = furLen(R), am = (R < .3 ? small(lum(c)) : R < .55 ? mid(lum(c)) : big(lum(c))).clone();
       const rep = Math.max(1, Math.round(2*R/.72*1.1));
       // 球和錐的貼圖橫向被拉寬一倍，毛縷會變成橫的一溜一溜；橫向多鋪幾次，讓每一縷像尾巴那樣順著毛垂的方向細長
       const ty = mesh.geometry.type, ax = ty === 'TubeGeometry' ? 1 : ty === 'ConeGeometry' ? 3 : 4; am.repeat.set(rep*ax, rep); am.needsUpdate = true;
