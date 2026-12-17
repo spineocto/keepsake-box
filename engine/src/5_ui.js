@@ -46,7 +46,7 @@ async function closeBox(){
   lid.rotation.copy(lidRotHome); }
   ribbon.visible = true;
   await tween(600, t => { const e = ease(t); bow.scale.setScalar(.1 + e*.9); bow.rotation.y = (1 - e)*1.2; bow.position.y = bowY0 + (1 - e)*.8; fadeMs.forEach(m => m.opacity = e); });
-  state = 'closed'; say(HT.open); if (window.__early && window.__early.tap && state === 'closed') openBox();
+  state = 'closed'; say(HT.open);
 }
 // 拿起來：放到鏡頭前面，畫在最上層
 const veilScene = new THREE.Scene(), veilCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -178,7 +178,7 @@ window.__census = () => { const out = {}; const add = (k, o) => { const e = out[
   return Object.entries(out).sort((a, b) => b[1][1] - a[1][1]).map(([k, v]) => k + ' meshes ' + v[0] + ' tris ' + v[1] + ' shadowcasters ' + v[2]).join('\n'); };
 // 先把所有材質的 shader 編好（手機上第一次畫會卡好幾秒），能平行編就平行編
 if (renderer.compileAsync){ try { await renderer.compileAsync(scene, cam); if (LS) await renderer.compileAsync(LS.scene, LS.cam); } catch (e){} }
-window.__ready = true; requestAnimationFrame(loop); say(HT.open);
+window.__ready = true; requestAnimationFrame(loop); say(HT.open); if (window.__early && window.__early.tap){ window.__early.tap = false; openBox(); } // 等的時候就點了：東西放好就自己打開（只算這一次）
 
 // 烘焙用：把每件東西的碰撞點（盒內座標系、相對於自己的 holder）交出去，給外面的物理烘焙
 window.__bakeInfo = () => { boxG.updateMatrixWorld(true); const v = new THREE.Vector3();
