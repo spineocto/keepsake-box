@@ -5,7 +5,7 @@
 (() => {
   const cache = {};
   // 淺色毛：根部不要壓太暗、毛縷密一點，不然露出的空隙會變成一溜一溜的暗紋（黑色本來就看不出來）
-  const lum = c => { const h = {}; new THREE.Color(c).getHSL(h); return h.l; }, root = c => .5 + .32*lum(c);
+  const lum = c => { const h = {}; new THREE.Color(c).getHSL(h); return h.l; }, root = c => .5 + .2*lum(c);
   // 毛縷：N 縷，每縷半徑 r0～r0+r1 像素，keep 是有毛的比例
   function clumpTex(seed, N, r0, r1, keep){ if (cache[seed]) return cache[seed];
     const t = canvasTex(512, 512, (g, w, h) => { const r = rnd(seed), best = new Float32Array(w*h).fill(1), bri = new Float32Array(w*h);
@@ -26,13 +26,15 @@
       const ws = new THREE.Vector3(); mesh.getWorldScale(ws); const R = geo.boundingSphere.radius*Math.max(ws.x, ws.y, ws.z);
       // 部位越大毛越長：身體 ~.15、頭 ~.09、腳和嘴 ~.035
       const len = Math.max(.03, Math.min(.16, R*.17)), am = (R < .3 ? small(lum(c)) : R < .55 ? mid(lum(c)) : big(lum(c))).clone();
-      const rep = Math.max(1, Math.round(2*R/.72*1.1)); am.repeat.set(rep, rep); am.needsUpdate = true;
+      const rep = Math.max(1, Math.round(2*R/.72*1.1));
+      // 球和錐的貼圖橫向被拉寬一倍，毛縷會變成橫的一溜一溜；橫向多鋪幾次，讓每一縷像尾巴那樣順著毛垂的方向細長
+      const ty = mesh.geometry.type, ax = ty === 'TubeGeometry' ? 1 : ty === 'ConeGeometry' ? 3 : 4; am.repeat.set(rep*ax, rep); am.needsUpdate = true;
       const P = geo.attributes.position, n = geo.attributes.normal, v = new THREE.Vector3(), L = new Float32Array(P.count), toW = mesh.matrixWorld, sl = 1/Math.max(ws.x, ws.y, ws.z);
       // 被別的、比較小的毛絨部位蓋住的地方（像肚子那塊、嘴巴）不長毛，不然兩層毛會穿插成花斑
       const covers = others.filter(o => o !== mesh).map(o => { o.geometry.computeBoundingSphere(); const os = new THREE.Vector3(); o.getWorldScale(os); return {o, inv:o.matrixWorld.clone().invert(), r:o.geometry.boundingSphere.radius, R:o.geometry.boundingSphere.radius*Math.max(os.x, os.y, os.z)}; }).filter(q => q.R < R), lp = new THREE.Vector3();
       for (let i = 0; i < P.count; i++){ v.fromBufferAttribute(P, i).applyMatrix4(toW); let k = 1;
         for (const q of covers){ lp.copy(v).applyMatrix4(q.inv); const bb = q.o.geometry.boundingBox || (q.o.geometry.computeBoundingBox(), q.o.geometry.boundingBox), c0 = bb.getCenter(new THREE.Vector3()), hs = bb.getSize(new THREE.Vector3()).multiplyScalar(.5);
-          const e = ((lp.x - c0.x)/hs.x)**2 + ((lp.y - c0.y)/hs.y)**2 + ((lp.z - c0.z)/hs.z)**2; if (e < 1.15) { k = 0; break; } } for (const f of feats){ const dy = v.y - f.y, dd = Math.hypot(v.x - f.x, v.z - f.z, dy > 0 ? dy*.45 : dy); if (dd < .28) k = Math.min(k, Math.max(0, (dd - .1)/.18)**1.5); } L[i] = len*k*sl; }
+          const e = ((lp.x - c0.x)/hs.x)**2 + ((lp.y - c0.y)/hs.y)**2 + ((lp.z - c0.z)/hs.z)**2; if (e < 1.15) { k = 0; break; } } for (const f of feats){ const dy = v.y - f.y, dd = Math.hypot(v.x - f.x, v.z - f.z, dy > 0 ? dy*.45 : dy); if (dd < .28) k = Math.min(k, Math.max(0, (dd - .1)/.18)**1.5); } L[i] = k > 0 ? len*k*sl : -.06*sl; }
       const layers = QL(20);
       for (let k = 1; k <= layers; k++){ const f = k/layers, g = geo.clone(), p = g.attributes.position;
         for (let i = 0; i < p.count; i++){ const nx = n.getX(i), ny = n.getY(i), nz = n.getZ(i), side = 1 - Math.abs(ny)*.5, l = L[i];
