@@ -10,6 +10,7 @@ const CRITTER_PRESETS = {
   dog:    {color:'#c9a27a', belly:'#f4e8d6', body:[.55, .64, .5], head:.5, snout:{len:.3, size:.24, color:'#f4e8d6'}, ears:{shape:'floppy', size:.36, color:'#8a6448'}, tail:{shape:'curl', length:.8, size:.1}, eyes:{type:'safety'}, nose:'#2b211e'},
   mouse:  {color:'#b9b4ae', belly:'#f3eee8', body:[.5, .56, .46], head:.46, snout:{len:.3, size:.17}, ears:{shape:'round', size:.32, inner:'#f2b8c0'}, tail:{shape:'thin', length:1.5, size:.05, color:'#e8b2b6'}, eyes:{type:'button'}, nose:'#e48b98', whiskers:true},
   bird:   {color:'#7fb2d6', belly:'#f4efe4', body:[.5, .6, .5], head:.46, snout:{shape:'beak', len:.24, size:.12, color:'#f0b04a'}, ears:{shape:'none'}, tail:{shape:'fan', length:.5, size:.3}, paws:'#f0b04a', eyes:{type:'button'}, wings:true},
+  otter:  {color:'#7a5a42', belly:'#ecdcc6', body:[.5, .66, .47], head:.46, snout:{len:.16, size:.22, color:'#ecdcc6'}, ears:{shape:'round', size:.1}, tail:{shape:'thin', length:1.2, size:.13}, eyes:{type:'button'}, nose:'#2b211e', whiskers:true},
   frog:   {color:'#8fbf6a', belly:'#eef2cf', body:[.62, .5, .55], head:.52, snout:{len:.06, size:.3}, ears:{shape:'none'}, tail:{shape:'none'}, eyes:{type:'bulge'}, nose:null, cheeks:'#f2a7ad', mouth:true},
 };
 

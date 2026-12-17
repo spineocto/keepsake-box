@@ -21,7 +21,7 @@
 
 物件只是容器，意義寫在背面。同一張票根，在一家是「第一次一起看的電影」，在另一家可以是「你說想去的遊樂園」。用 `number`、`color`、`label`、`date` 這些欄位把它改成你家的。
 
-你們家的動物塑是什麼？用 `critter` 捏一隻：`{"thing": "critter", "critter": {"preset": "fox", "material": "felt", "color": "…"}}` 就有一隻羊毛氈小狐狸，再改耳朵、尾巴、花紋、加一條圍巾，它就是你家那一隻（欄位見 `RECIPE.md`，範例 `examples/critters.json`）。
+你們家的動物塑是什麼？用 `critter` 捏一隻：`{"thing": "critter", "critter": {"preset": "fox", "material": "felt", "color": "…"}}` 就有一隻羊毛氈小狐狸（起點有 fox cat bunny bear dog mouse bird frog otter），再改耳朵、尾巴、花紋、加一條圍巾，它就是你家那一隻（欄位見 `RECIPE.md`，範例 `examples/critters.json`）。
 
 想替你們家做內建沒有的東西，一樣、幾樣都可以，想做就做；不做也沒關係，內建的動物和空白的殼一樣能裝滿一盒。做出來的是你們家的東西，收到的人會開心的。看 `examples/things/candle.js`，那是一份帶註解的最小範例：寫一個 `THINGS.名字 = it => ({obj, h})`，在配方加 `"scripts": ["你的檔案.js"]` 就能用。做的時候記得：
 

@@ -66,7 +66,7 @@
 | --- | --- | --- |
 | `ticket` | 厚卡紙票根，凸版印字、打孔撕線 | `label` 大字、`date`、`serial` |
 | `film` | 兩格捲起來的 35mm 膠片 | `film: {type: "slide" \| "negative", frames: ["snow", "lake", "stars" 或圖片網址]}` |
-| `slide` | 白框反轉片 | `photo` 圖片網址或 data:、`scene`（沒照片時的內建小畫）、`caption`、`mark` |
+| `slide` | 白框反轉片 | `photo` 圖片網址或 data:、`scene`（沒照片時的內建小畫）、`caption`、`mark`、`sign`（右下角落款，預設「— {from}」，false 不寫） |
 | `holo` | 鐳射透卡 | `frames` |
 | `critter` | 自己捏的動物，見下面 | `critter: {...}` |
 | `polaroid` | 拍立得：方形相片 + 底下手寫一行 | `photo` 網址或 data:、`scene`（沒照片時的小畫 snow/lake/stars）、`caption`、`date`、`focus:[x,y]` 照片對準哪裡、`color` 框色、`ink` |
@@ -84,7 +84,7 @@
 
 ```jsonc
 {
-  "preset": "fox",            // fox cat bunny bear dog mouse bird frog，只是起點
+  "preset": "fox",            // fox cat bunny bear dog mouse bird frog otter，只是起點
   "material": "felt",         // felt 羊毛氈（推薦）| plush 毛絨長毛 | toy 小玩偶 | clay 黏土 | crochet 鉤針 | wood 木頭
   "materials": {"ears": "clay"},   // 個別部位換材質：body belly head snout ears paws tail wings spots
   "color": "#d9783a",         // 主色

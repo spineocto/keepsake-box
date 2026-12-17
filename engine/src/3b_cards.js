@@ -34,7 +34,7 @@ THINGS.slide = (it) => {
         const top = lines.slice(0, Math.ceil(lines.length/2)), bot = lines.slice(Math.ceil(lines.length/2));
         const put = (arr, cy) => arr.forEach((l, k) => { const yy = cy + (k - (arr.length - 1)/2)*fs*1.25; g.save(); g.translate(w/2, yy); g.rotate((r() - .5)*.03); g.fillText(l, 0, 0); g.restore(); });
         put(top, y0/2 + 6); put(bot, h - (h - y0 - wh)/2 - 4);
-        if (it.sign !== false){ g.font = `40px ${FONT_LAT}`; g.textAlign = 'right'; g.fillText(it.sign || '— V', w - 60, h - 36); }
+        if (it.sign !== false && (it.sign || R.from)){ g.font = `40px ${FONT_LAT}`; g.textAlign = 'right'; g.fillText(it.sign || '— ' + R.from, w - 60, h - 36); }
       }
       g.restore(); } });
   paper.wrapS = paper.wrapT = THREE.ClampToEdgeWrapping;
