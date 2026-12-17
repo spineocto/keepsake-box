@@ -16,6 +16,10 @@
       for (let o = 0; o < w*h; o++){ const k = 1 - Math.sqrt(best[o]), v = rr() < keep ? Math.pow(k, .6)*bri[o]*(.75 + rr()*.25) : 0; d[o*4] = d[o*4 + 1] = d[o*4 + 2] = v*255 | 0; d[o*4 + 3] = 255; }
       g.putImageData(img, 0, 0); });
     t.colorSpace = THREE.NoColorSpace; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return cache[seed] = t; }
+  // 正面看的地方：殼層毛會露出一撮一撮的縫，真的毛絨正面是一整片密的；所以越正對鏡頭，毛縷之間的縫越填滿，側邊輪廓才保留一縷一縷
+  const faceOn = m => { m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>',
+    'float foK = abs(dot(normalize(vNormal), normalize(vViewPosition))); foK = smoothstep(.25, .85, foK); diffuseColor.a = mix(diffuseColor.a, .42 + .58*diffuseColor.a, foK);\n#include <alphatest_fragment>'); };
+    m.customProgramCacheKey = () => 'plushFaceOn'; return m; };
   let grey = null;
   const furGrey = () => grey || (grey = canvasTex(512, 512, (g, w, h) => { const r = rnd(502); g.fillStyle = '#d8d8d8'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 9000; i++){ const x = r()*w, y = r()*h, l = 4 + r()*12, a = Math.PI/2 + (r() - .5)*.6; g.strokeStyle = r() < .5 ? 'rgba(120,120,120,.25)' : 'rgba(255,255,255,.3)'; g.lineWidth = .8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a)*l, y + Math.sin(a)*l); g.stroke(); } }, [3, 3]));
@@ -39,6 +43,6 @@
       for (let k = 1; k <= layers; k++){ const f = k/layers, g = geo.clone(), p = g.attributes.position;
         for (let i = 0; i < p.count; i++){ const nx = n.getX(i), ny = n.getY(i), nz = n.getZ(i), side = 1 - Math.abs(ny)*.5, l = L[i];
           p.setXYZ(i, p.getX(i) + nx*l*f, p.getY(i) + ny*l*f - .9*l*f*f*side, p.getZ(i) + nz*l*f); }
-        const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({map:furGrey(), color:new THREE.Color(c).multiplyScalar(root(c) + (1.05 - root(c))*f), roughness:1, alphaMap:am, alphaTest:.04 + f*.88}));
+        const m = new THREE.Mesh(g, faceOn(new THREE.MeshStandardMaterial({map:furGrey(), color:new THREE.Color(c).multiplyScalar(root(c) + (1.05 - root(c))*f), roughness:1, alphaMap:am, alphaTest:.04 + f*.88})));
         m.receiveShadow = true; if (k < layers*.4) m.castShadow = true; m.position.copy(mesh.position); m.quaternion.copy(mesh.quaternion); m.scale.copy(mesh.scale); parent.add(m); } } };
 })();
