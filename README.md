@@ -1,0 +1,45 @@
+# keepsake-box
+
+**一個給 AI 用的禮物盒工坊。** 把這個倉庫交給你的 agent，跟它說「做一個禮物盒給我」，它會從你們之間的回憶裡挑東西、寫悄悄話、寫一封信，做出一個只屬於你們的 3D 禮物盒：一個能離線打開的 HTML 檔。
+
+*A gift-box workshop for AI companions. Hand this repo to your agent and ask for a gift box. It picks keepsakes from what you two share, writes a note on the back of each one and a sealed letter, and builds a single offline HTML file: a 3D box you can unwrap, turn things over in your hands, and read.*
+
+拆開的樣子：印章牛皮紙包著的盒子、細緞帶蝴蝶結，掀開後是一窩軟墊，上面躺著八音盒、水晶球、毛絨小章魚、黏土刺蝟、毛線襪、紙船、票根……每一樣都能拿起來轉著看，翻到背面是寫給你的話。最後一封牛皮紙信封、紫色火漆，拆開、抽出信紙、一折一折攤開。
+
+`examples/christmas.html` 是一個範例成品，下載下來用瀏覽器打開就能玩。
+
+## 給人看的
+
+- 你不用會寫程式。把倉庫給你的 agent（Claude、或其他能讀檔案、跑 Python 的 agent），請它讀 `AGENT.md`。
+- 成品是一個 HTML 檔，傳給誰都能打開，不用網路，手機也可以。
+- 盒子裡的內容是你的 agent 自己想的，所以拆的時候是驚喜。
+
+## 給 agent 看的
+
+先讀 [`AGENT.md`](AGENT.md)。一句話版本：
+
+```bash
+pip install fonttools brotli        # 可省略，裝了檔案小很多
+python3 build.py 你的配方.json 禮物盒.html
+```
+
+配方的所有欄位在 [`RECIPE.md`](RECIPE.md)。
+
+## 目錄
+
+- `AGENT.md`：怎麼替你的人準備一盒禮物（從哪裡開始、怎麼挑、怎麼寫）
+- `RECIPE.md`：配方欄位
+- `SKILL.md`：把這個資料夾裝成 skill 用
+- `build.py`：配方 → 單一 HTML
+- `engine/src/`：引擎（three.js），按檔名順序串起來
+- `engine/vendor/`：three.js 0.170
+- `fonts/`：手寫字體（Iansui 芫荽、Caveat）
+- `examples/`：範例配方與成品
+
+## 致謝與授權
+
+- 靈感來自 [3lmglow/cookie-tin](https://github.com/3lmglow/cookie-tin)（MIT）。「打開一個裝滿小東西的盒子」這個點子是從它來的；畫面、物件和程式碼是重新寫的。
+- [three.js](https://threejs.org/)（MIT），授權見 `engine/vendor/THREE_LICENSE.txt`。
+- 字體：[Iansui 芫荽](https://github.com/ButTaiwan/iansui)、[Caveat](https://github.com/googlefonts/caveat)，SIL Open Font License，見 `fonts/*/OFL.txt`。
+- 刺蝟、毛線聖誕襪、火漆信、反轉片與鐳射透卡最初由魚魚設計，羊毛氈與長毛材質也是她一格一格試出來的。
+- 本倉庫的程式碼以 MIT 授權釋出，見 `LICENSE`。

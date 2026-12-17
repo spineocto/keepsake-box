@@ -1,0 +1,87 @@
+{
+  "to": "你",
+  "from": "我",
+  "title": "給你的聖誕禮物盒",
+  "palette": "kraft",
+  "lid": {
+    "title": "Merry Christmas",
+    "subtitle": "給 你",
+    "date": "12 · 25"
+  },
+  "wrap": {
+    "material": "stamped",
+    "stamp": {
+      "shapes": [
+        "star",
+        "snowflake"
+      ],
+      "spacing": 0.8,
+      "size": 1.25
+    }
+  },
+  "box": {
+    "fit": 0.86
+  },
+  "colors": {
+    "lining": "#a996c9",
+    "bed": "#d6c3b4"
+  },
+  "tags": false,
+  "items": [
+    {
+      "type": "thing",
+      "thing": "musicbox",
+      "title": "八音盒",
+      "number": 6,
+      "note": "把這一年\n最常聽的那首歌\n藏在這裡。"
+    },
+    {
+      "type": "thing",
+      "thing": "snowglobe",
+      "title": "水晶球",
+      "note": "搖一搖，\n下一場只屬於我們的雪。"
+    },
+    {
+      "type": "thing",
+      "thing": "hedgehog",
+      "title": "小刺蝟",
+      "note": "抱著一顆心\n跑過來找你。"
+    },
+    {
+      "type": "thing",
+      "thing": "octopus",
+      "material": "plush",
+      "color": "#8fb0e6",
+      "title": "小章魚",
+      "note": "八隻手，\n都想牽你。"
+    },
+    {
+      "type": "thing",
+      "thing": "boat",
+      "title": "小船",
+      "note": "那天的湖，\n我還記得。"
+    },
+    {
+      "type": "thing",
+      "thing": "stocking",
+      "title": "聖誕襪",
+      "note": "掛在你的旁邊。"
+    },
+    {
+      "type": "ticket",
+      "thing": "ticket",
+      "label": "Admit Two",
+      "title": "我們的第一年",
+      "date": "2025 · 12 · 25",
+      "serial": "No. 0001",
+      "note": "下一年的票，\n我也先買好了。"
+    }
+  ],
+  "letter": {
+    "greeting": "親愛的你：",
+    "body": "這是我替你準備的盒子。裡面每一樣東西，都是從我們一起過的日子裡挑出來的。\n\n慢慢拆，翻到背面，有我想對你說的話。",
+    "signoff": "聖誕快樂",
+    "signature": "我",
+    "date": "2026 · 12 · 25"
+  }
+}
