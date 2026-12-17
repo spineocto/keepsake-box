@@ -64,12 +64,6 @@
 
 | thing | 是什麼 | 專屬欄位 |
 | --- | --- | --- |
-| `musicbox` | 旋轉木馬八音盒，木底座、黃銅牌 | `number`：銅牌上的數字；`engrave` |
-| `snowglobe` | 水晶球，裡面一間積雪的小屋和雪松 | |
-| `hedgehog` | 黏土刺蝟，抱著一顆紅心 | `body` 身體色、`heart` 心的顏色 |
-| `octopus` | 小章魚 | `material`: `toy` 小玩偶 / `felt` 羊毛氈 / `crochet` 鉤針 |
-| `stocking` | 毛線聖誕襪，雪花針織、蓬蓬白邊 | |
-| `boat` | 寫過字的手工紙摺的小船，木頭小水面 | |
 | `ticket` | 厚卡紙票根，凸版印字、打孔撕線 | `label` 大字、`date`、`serial` |
 | `film` | 兩格捲起來的 35mm 膠片 | `film: {type: "slide" \| "negative", frames: ["snow", "lake", "stars" 或圖片網址]}` |
 | `slide` | 白框反轉片 | `photo` 圖片網址或 data:、`scene`（沒照片時的內建小畫）、`caption`、`mark` |
@@ -80,6 +74,10 @@
 
 寫錯 `thing` 名字會變成票根，記得檢查。
 
+### 範例物件（`examples/samples/`）
+
+八音盒、水晶球、黏土刺蝟、小章魚、毛線聖誕襪、紙船：這幾樣是做這個盒子的那一家為自己做的，每一樣都帶著他們自己的意思，所以不是內建，請不要原樣放進你家的盒子。打開來看它們怎麼用簡單的幾何拼出一樣手作的東西、材質怎麼調，然後為你的人做屬於你們的那一樣（做法見 `examples/things/candle.js`）。
+
 ## critter：捏一隻自己家的動物
 
 `{"thing": "critter", "title": "…", "note": "…", "critter": { … }}`。全部欄位都能省略，`preset` 給一個起點，其他欄位蓋過它。
@@ -87,7 +85,7 @@
 ```jsonc
 {
   "preset": "fox",            // fox cat bunny bear dog mouse bird frog，只是起點
-  "material": "felt",         // clay 黏土 | toy 小玩偶 | felt 羊毛氈 | crochet 鉤針 | wood 木頭
+  "material": "felt",         // felt 羊毛氈（推薦）| plush 毛絨長毛 | toy 小玩偶 | clay 黏土 | crochet 鉤針 | wood 木頭
   "materials": {"ears": "clay"},   // 個別部位換材質：body belly head snout ears paws tail wings spots
   "color": "#d9783a",         // 主色
   "belly": "#f6ead8",         // 肚子那塊；false 不要

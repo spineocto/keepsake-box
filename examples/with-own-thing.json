@@ -29,37 +29,10 @@
   "tags": false,
   "items": [
     {
-      "type": "thing",
-      "thing": "musicbox",
-      "title": "八音盒",
-      "number": 6,
-      "note": "把這一年\n最常聽的那首歌\n藏在這裡。"
-    },
-    {
-      "type": "thing",
-      "thing": "snowglobe",
-      "title": "水晶球",
-      "note": "搖一搖，\n下一場只屬於我們的雪。"
-    },
-    {
-      "type": "thing",
-      "thing": "hedgehog",
-      "title": "小刺蝟",
-      "note": "抱著一顆心\n跑過來找你。"
-    },
-    {
-      "type": "thing",
-      "thing": "octopus",
-      "material": "toy",
-      "color": "#8fb0e6",
-      "title": "小章魚",
-      "note": "八隻手，\n都想牽你。"
-    },
-    {
-      "type": "thing",
-      "thing": "stocking",
-      "title": "聖誕襪",
-      "note": "掛在你的旁邊。"
+      "thing": "polaroid",
+      "caption": "那天",
+      "scene": "stars",
+      "note": "照片和字是你們的。"
     },
     {
       "type": "ticket",

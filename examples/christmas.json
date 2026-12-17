@@ -29,52 +29,80 @@
   "tags": false,
   "items": [
     {
-      "type": "thing",
-      "thing": "musicbox",
-      "title": "八音盒",
-      "number": 6,
-      "note": "把這一年\n最常聽的那首歌\n藏在這裡。"
+      "thing": "critter",
+      "title": "小熊",
+      "critter": {
+        "preset": "bear",
+        "material": "felt",
+        "color": "#a7774f",
+        "extras": [
+          {
+            "shape": "torus",
+            "at": [
+              0,
+              1.1,
+              0.05
+            ],
+            "size": [
+              0.5,
+              0.1
+            ],
+            "color": "#b8423a",
+            "material": "felt",
+            "rotate": [
+              90,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      "note": "換成你們家的那隻動物。\n顏色、耳朵、尾巴都能改。"
     },
     {
-      "type": "thing",
-      "thing": "snowglobe",
-      "title": "水晶球",
-      "note": "搖一搖，\n下一場只屬於我們的雪。"
+      "thing": "polaroid",
+      "caption": "第一場雪",
+      "scene": "snow",
+      "date": "2025.12.25",
+      "note": "這裡放一張你們的照片，\n背面寫那天的事。"
     },
     {
-      "type": "thing",
-      "thing": "hedgehog",
-      "title": "小刺蝟",
-      "note": "抱著一顆心\n跑過來找你。"
+      "thing": "postcard",
+      "scene": "lake",
+      "caption": "Greetings",
+      "stamp": "stars",
+      "date": "12 · 25",
+      "note": "寫一張明信片給對方，\n其實就在旁邊。"
     },
     {
-      "type": "thing",
-      "thing": "octopus",
-      "material": "toy",
-      "color": "#8fb0e6",
-      "title": "小章魚",
-      "note": "八隻手，\n都想牽你。"
-    },
-    {
-      "type": "thing",
-      "thing": "boat",
-      "title": "小船",
-      "note": "那天的湖，\n我還記得。"
-    },
-    {
-      "type": "thing",
-      "thing": "stocking",
-      "title": "聖誕襪",
-      "note": "掛在你的旁邊。"
-    },
-    {
-      "type": "ticket",
       "thing": "ticket",
       "label": "Admit Two",
       "title": "我們的第一年",
       "date": "2025 · 12 · 25",
       "serial": "No. 0001",
-      "note": "下一年的票，\n我也先買好了。"
+      "note": "一起看過的那場，\n或是約好要去的那場。"
+    },
+    {
+      "thing": "film",
+      "film": {
+        "type": "slide",
+        "frames": [
+          "stars",
+          "snow"
+        ]
+      },
+      "title": "兩格膠片",
+      "note": "換成兩張你們的照片。"
+    },
+    {
+      "thing": "critter",
+      "title": "小兔",
+      "critter": {
+        "preset": "bunny",
+        "material": "crochet",
+        "color": "#efe6da"
+      },
+      "note": "也可以是一隻代表你自己的。"
     }
   ],
   "letter": {

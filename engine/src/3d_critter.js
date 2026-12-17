@@ -32,7 +32,7 @@ THINGS.critter = (it) => {
     else if (name === 'wood'){ m = new THREE.MeshStandardMaterial({map:canvasTex(512, 512, (x, w, h) => { const r = rnd(seed + k), T = _toneOf(col); x.fillStyle = T(0); x.fillRect(0, 0, w, h);
         for (let i = 0; i < 120; i++){ const y0 = r()*h; x.strokeStyle = r() < .5 ? T(-.08 - r()*.08, .5) : T(.06, .4); x.lineWidth = 1 + r()*3; x.beginPath(); x.moveTo(0, y0); for (let X = 0; X <= w; X += 16) x.lineTo(X, y0 + Math.sin(X*.02 + i)*6 + (r() - .5)*2); x.stroke(); } }), roughness:.78, bumpMap:clayBump, bumpScale:.25}); }
     else m = new THREE.MeshStandardMaterial({color:col, roughness:.88, bumpMap:clayBump, bumpScale:.55}); // clay
-    return cache[key] = m; };
+    m.userData.critMat = name; m.userData.critCol = col; return cache[key] = m; };
   const matOf = (part, col, k) => MAT((S.materials && S.materials[part]) || matName, col || base, k);
   const soft = m => m === 'clay' || m === 'wood' ? .018 : .01;
   const blob = (r, sc, mat, p, lump = soft(matName), seg = 40) => { const geo = lumpy(new THREE.SphereGeometry(r, seg, Math.round(seg*.75)), lump, seed + Math.round(p[0]*13 + p[1]*7)); geo.scale(...sc); return mesh(geo, mat, ...p); };
@@ -122,7 +122,11 @@ THINGS.critter = (it) => {
     if (x.snap && parts[x.snap]){ const s = snap(parts[x.snap], V(...(x.at || [0, 1, 0])), x.sink ?? 0); m.position.copy(s.p); } else m.position.set(...(x.at || [0, 0, 0]));
     if (x.rotate) m.rotation.set(...x.rotate.map(d => d*Math.PI/180)); g.add(m); });
   // ---- 料子的邊：毛絨、羊毛氈的輪廓會毛一點 ----
-  if (CRITTER_MATS[matName] && CRITTER_MATS[matName].dress){ g.updateMatrixWorld(true); [body, head, parts.belly, parts.snout].filter(Boolean).forEach(t => CRITTER_MATS[matName].dress(t, g, t === parts.belly ? S.belly : t === parts.snout ? ((S.snout && S.snout.color) || base) : base)); }
+  // 材質如果說 all:true（像長毛），每一塊用到它的部位都穿上（尾巴、耳朵、腳也長毛）；五官附近的毛會自動變短
+  if (CRITTER_MATS[matName] && CRITTER_MATS[matName].all){ g.updateMatrixWorld(true); const mine = [], feats = [];
+    g.traverse(o => { if (!o.isMesh) return; const ud = o.material && o.material.userData; if (ud && ud.critMat === matName) mine.push(o); else feats.push(o.getWorldPosition(new THREE.Vector3())); });
+    mine.forEach(t => CRITTER_MATS[matName].dress(t, t.parent, t.material.userData.critCol, feats, mine)); }
+  else if (CRITTER_MATS[matName] && CRITTER_MATS[matName].dress){ g.updateMatrixWorld(true); [body, head, parts.belly, parts.snout].filter(Boolean).forEach(t => CRITTER_MATS[matName].dress(t, g, t === parts.belly ? S.belly : t === parts.snout ? ((S.snout && S.snout.color) || base) : base)); }
   else if (fuzzy(matName) && S.fuzz !== false){ [body, head].forEach(t => edgeFuzz(t, base, matName === 'toy' ? {len:.035, layers:8, rep:[30, 15]} : {len:.025, layers:7, rep:[24, 12]})); }
   g.scale.setScalar(S.scale || 1);
   return {obj:g, h:2.2, back:'tag'};

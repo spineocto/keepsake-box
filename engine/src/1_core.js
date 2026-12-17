@@ -447,3 +447,8 @@ function plushPile(target, {len = .02, layers = 6, rep = [30, 15]} = {}){ layers
     const mm = new THREE.MeshStandardMaterial({map:target.material.map, color:C3('#ffffff').multiplyScalar(1.02 + f*.1), roughness:1, alphaMap:A, alphaTest:.3 + f*.6});
     mm.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = outgoingLight*0.82 + diffuseColor.rgb*0.16;\n#include <opaque_fragment>'); }; mm.customProgramCacheKey = () => 'pile';
     const m = new THREE.Mesh(g, mm); m.castShadow = false; m.receiveShadow = true; target.add(m); } return target; }
+// 把同一個位置的頂點法線平均（接縫處不出現硬邊）
+function smoothN(g){ g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal, m = new Map();
+  for (let i = 0; i < p.count; i++){ const k = Math.round(p.getX(i)*1e4) + ',' + Math.round(p.getY(i)*1e4) + ',' + Math.round(p.getZ(i)*1e4); (m.get(k) || m.set(k, []).get(k)).push(i); }
+  const v = new THREE.Vector3(); m.forEach(ids => { if (ids.length < 2) return; v.set(0, 0, 0); ids.forEach(i => { v.x += n.getX(i); v.y += n.getY(i); v.z += n.getZ(i); }); v.normalize(); ids.forEach(i => n.setXYZ(i, v.x, v.y, v.z)); });
+  n.needsUpdate = true; return g; }
