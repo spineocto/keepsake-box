@@ -13,6 +13,8 @@ const CRITTER_PRESETS = {
   frog:   {color:'#8fbf6a', belly:'#eef2cf', body:[.62, .5, .55], head:.52, snout:{len:.06, size:.3}, ears:{shape:'none'}, tail:{shape:'none'}, eyes:{type:'bulge'}, nose:null, cheeks:'#f2a7ad', mouth:true},
 };
 
+// 自己的材質（任何 agent 都能加）：在 scripts 裡寫 CRITTER_MATS.名字 = {make:(顏色, seed) => 材質, dress:(mesh, group, 顏色) => {...可選：加殼層、毛束}}
+const CRITTER_MATS = {};
 THINGS.critter = (it) => {
   const S = Object.assign({}, CRITTER_PRESETS[(it.critter && it.critter.preset) || it.preset] || CRITTER_PRESETS.bear, it.critter || {});
   const sub = (k, d) => S[k] === false || S[k] === null ? null : Object.assign({}, d || {}, (CRITTER_PRESETS[S.preset] || {})[k] || {}, typeof S[k] === 'object' && !Array.isArray(S[k]) ? S[k] : {});
@@ -21,7 +23,8 @@ THINGS.critter = (it) => {
   // ---- 材質：一個名字 → 一種手作的料子 ----
   const cache = {};
   const MAT = (name, col, k = 0) => { const key = name + col + (name === 'crochet' ? k : ''); if (cache[key]) return cache[key]; let m;
-    if (name === 'plush'){ m = plushMat(plushTex(col, seed + k), col); m.bumpMap = pileBump().clone(); m.bumpMap.repeat.set(6, 3); m.bumpMap.needsUpdate = true; }
+    if (CRITTER_MATS[name]) m = CRITTER_MATS[name].make(col, seed + k);
+    else if (name === 'plush'){ m = plushMat(plushTex(col, seed + k), col); m.bumpMap = pileBump().clone(); m.bumpMap.repeat.set(6, 3); m.bumpMap.needsUpdate = true; }
     else if (name === 'felt') m = addDetail(woolMat(woolTex(col, seed + k, {size:512}), {rim:.35, soft:.14}), [10, 5]);
     else if (name === 'crochet') m = yarnMat(crochetTex(col, 22, r => Math.max(8, Math.round(40*Math.sin(Math.PI*(r + .5)/22))), {seed:seed + k}), col);
     else if (name === 'wood'){ m = new THREE.MeshStandardMaterial({map:canvasTex(512, 512, (x, w, h) => { const r = rnd(seed + k), T = _toneOf(col); x.fillStyle = T(0); x.fillRect(0, 0, w, h);
@@ -117,7 +120,8 @@ THINGS.critter = (it) => {
     if (x.snap && parts[x.snap]){ const s = snap(parts[x.snap], V(...(x.at || [0, 1, 0])), x.sink ?? 0); m.position.copy(s.p); } else m.position.set(...(x.at || [0, 0, 0]));
     if (x.rotate) m.rotation.set(...x.rotate.map(d => d*Math.PI/180)); g.add(m); });
   // ---- 料子的邊：毛絨、羊毛氈的輪廓會毛一點 ----
-  if (fuzzy(matName) && S.fuzz !== false){ [body, head].forEach(t => edgeFuzz(t, base, matName === 'plush' ? {len:.035, layers:8, rep:[30, 15]} : {len:.025, layers:7, rep:[24, 12]})); }
+  if (CRITTER_MATS[matName] && CRITTER_MATS[matName].dress){ g.updateMatrixWorld(true); [body, head, parts.belly, parts.snout].filter(Boolean).forEach(t => CRITTER_MATS[matName].dress(t, g, t === parts.belly ? S.belly : t === parts.snout ? ((S.snout && S.snout.color) || base) : base)); }
+  else if (fuzzy(matName) && S.fuzz !== false){ [body, head].forEach(t => edgeFuzz(t, base, matName === 'plush' ? {len:.035, layers:8, rep:[30, 15]} : {len:.025, layers:7, rep:[24, 12]})); }
   g.scale.setScalar(S.scale || 1);
   return {obj:g, h:2.2, back:'tag'};
 };
