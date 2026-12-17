@@ -72,10 +72,10 @@ THINGS.critter = (it) => {
       [-1, 1].forEach(k => { const hole = orient(mesh(new THREE.CylinderGeometry(es*.16, es*.16, .01, 10).rotateX(Math.PI/2), new THREE.MeshStandardMaterial({color:'#000000'})), s.n); hole.position.copy(s.p).addScaledVector(s.n, es*.26).add(V(k*es*.3, 0, 0)); g.add(hole); }); return; }
     const e = orient(mesh(new THREE.SphereGeometry(es, 24, 16).scale(1, 1.15, .55), new THREE.MeshPhysicalMaterial({color:'#15110f', roughness:.08, clearcoat:1, clearcoatRoughness:.05})), s.n); e.position.copy(s.p); g.add(e); });
   // ---- 腮紅 ----
-  if (S.cheeks){ [-1, 1].forEach(sd => { const s = snap(head, V(sd*.62, -.1, .8), -.002); const c = orient(mesh(new THREE.CircleGeometry(.075*(hr/.5), 24), new THREE.MeshStandardMaterial({color:S.cheeks, roughness:1, transparent:true, opacity:.75, polygonOffset:true, polygonOffsetFactor:-2})), s.n); c.position.copy(s.p); g.add(c); }); }
+  if (S.cheeks){ [-1, 1].forEach(sd => { const s = snap(head, V(sd*.62, -.1, .8), -.002); const c = orient(mesh(new THREE.CircleGeometry(.075*(hr/.5), 24), new THREE.MeshStandardMaterial({color:S.cheeks, roughness:1, transparent:true, opacity:.75, polygonOffset:true, polygonOffsetFactor:-2})), s.n); c.position.copy(s.p); c.userData.dye = S.cheeks; g.add(c); }); }
   // ---- 鬍鬚 ----
   if (S.whiskers){ const wm = new THREE.MeshStandardMaterial({color:S.whiskers === true ? '#5b4a40' : S.whiskers, roughness:.8}); [-1, 1].forEach(sd => [-.04, .04].forEach(dy => { const s = snap(snout, V(sd*.8, .1, .6), -.004);
-    const c = new THREE.QuadraticBezierCurve3(s.p, s.p.clone().add(V(sd*.22, dy*2 + .02, .05)), s.p.clone().add(V(sd*.42, dy*3 - .03, .02))); g.add(mesh(new THREE.TubeGeometry(c, 10, .006, 5), wm)); })); }
+    const c = new THREE.QuadraticBezierCurve3(s.p, s.p.clone().add(V(sd*.22, dy*2 + .02, .05)), s.p.clone().add(V(sd*.42, dy*3 - .03, .02))); const wk = mesh(new THREE.TubeGeometry(c, 10, .006, 5), wm); wk.userData.rooted = true; g.add(wk); })); }
   // ---- 嘴：沿著口鼻表面的一條線 ----
   if (S.mouth){ const pts = []; for (let k = -6; k <= 6; k++){ const t = k/6; pts.push(snap(snout, V(t*.45, -.25 - .12*(1 - t*t), 1), -.004).p); } g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, .012, 6), new THREE.MeshStandardMaterial({color:'#3b2a24', roughness:.8}))); }
   // ---- 耳朵 ----
@@ -127,10 +127,12 @@ THINGS.critter = (it) => {
   if (CRITTER_MATS[matName] && CRITTER_MATS[matName].all){ g.updateMatrixWorld(true); const mine = [], others = [];
     g.traverse(o => { if (!o.isMesh) return; const ud = o.material && o.material.userData; (ud && ud.critMat === matName ? mine : others).push(o); });
     const M = CRITTER_MATS[matName], info = mine.map(t => { t.geometry.computeBoundingSphere(); const ws = t.getWorldScale(new THREE.Vector3()); return {t, c:t.geometry.boundingSphere.center.clone().applyMatrix4(t.matrixWorld), R:t.geometry.boundingSphere.radius*Math.max(ws.x, ws.y, ws.z)}; });
-    if (M.lift) others.forEach(o => { o.geometry.computeBoundingSphere(); const ws = o.getWorldScale(new THREE.Vector3()), r = o.geometry.boundingSphere.radius*Math.max(ws.x, ws.y, ws.z); if (r > .25) return;
+    // 腮紅這種貼片：不浮起來，改成把那一小塊毛染色（真的毛絨玩偶腮紅就是染在毛尖上的）；鬍鬚是從毛裡長出來的，根留在原地
+    const dyes = []; others.forEach(o => { if (o.userData.dye && M.lift){ o.geometry.computeBoundingSphere(); const ws = o.getWorldScale(new THREE.Vector3()); dyes.push({p:o.getWorldPosition(new THREE.Vector3()), r:o.geometry.boundingSphere.radius*Math.max(ws.x, ws.y, ws.z), color:new THREE.Color(o.userData.dye)}); o.visible = false; } });
+    if (M.lift) others.forEach(o => { if (o.userData.dye || o.userData.rooted) return; o.geometry.computeBoundingSphere(); const ws = o.getWorldScale(new THREE.Vector3()), r = o.geometry.boundingSphere.radius*Math.max(ws.x, ws.y, ws.z); if (r > .25) return;
       const p = o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld); let best = null; for (const q of info){ const d = p.distanceTo(q.c) - q.R*1.15; if (!best || d < best.d) best = {d, q}; } if (!best) return;
       const dir = p.clone().sub(best.q.c).normalize().multiplyScalar(M.lift(best.q.R)), lp = o.parent.worldToLocal(o.getWorldPosition(new THREE.Vector3()).add(dir)); o.position.copy(lp); });
-    g.updateMatrixWorld(true); mine.forEach(t => M.dress(t, t.parent, t.material.userData.critCol, [], mine)); }
+    g.updateMatrixWorld(true); mine.forEach(t => M.dress(t, t.parent, t.material.userData.critCol, [], mine, dyes)); }
   else if (CRITTER_MATS[matName] && CRITTER_MATS[matName].dress){ g.updateMatrixWorld(true); [body, head, parts.belly, parts.snout].filter(Boolean).forEach(t => CRITTER_MATS[matName].dress(t, g, t === parts.belly ? S.belly : t === parts.snout ? ((S.snout && S.snout.color) || base) : base)); }
   else if (fuzzy(matName) && S.fuzz !== false){ [body, head].forEach(t => edgeFuzz(t, base, matName === 'toy' ? {len:.035, layers:8, rep:[30, 15]} : {len:.025, layers:7, rep:[24, 12]})); }
   g.scale.setScalar(S.scale || 1);

@@ -29,7 +29,7 @@
     // 五官要浮出來多少：大約毛長的六成，埋在毛裡、但不被蓋住
     lift: R => furLen(R)*.75,
     make: (c) => new THREE.MeshStandardMaterial({color:new THREE.Color(c).multiplyScalar(root(c)), roughness:1}),
-    dress: (mesh, parent, c, feats = [], others = []) => { const geo = mesh.geometry; geo.computeBoundingSphere(); if (!geo.attributes.normal) geo.computeVertexNormals();
+    dress: (mesh, parent, c, feats = [], others = [], dyes = []) => { const geo = mesh.geometry; geo.computeBoundingSphere(); if (!geo.attributes.normal) geo.computeVertexNormals();
       const ws = new THREE.Vector3(); mesh.getWorldScale(ws); const R = geo.boundingSphere.radius*Math.max(ws.x, ws.y, ws.z);
       // 部位越大毛越長：身體 ~.15、頭 ~.09、腳和嘴 ~.035
       const len = furLen(R), am = (R < .3 ? small(lum(c)) : R < .55 ? mid(lum(c)) : big(lum(c))).clone();
@@ -42,10 +42,16 @@
       for (let i = 0; i < P.count; i++){ v.fromBufferAttribute(P, i).applyMatrix4(toW); let k = 1;
         for (const q of covers){ lp.copy(v).applyMatrix4(q.inv); const bb = q.o.geometry.boundingBox || (q.o.geometry.computeBoundingBox(), q.o.geometry.boundingBox), c0 = bb.getCenter(new THREE.Vector3()), hs = bb.getSize(new THREE.Vector3()).multiplyScalar(.5);
           const e = ((lp.x - c0.x)/hs.x)**2 + ((lp.y - c0.y)/hs.y)**2 + ((lp.z - c0.z)/hs.z)**2; if (e < 1.15) { k = 0; break; } } for (const f of feats){ const c0 = f.p || f, fr = f.r || .08, dy = v.y - c0.y, dd = Math.hypot(v.x - c0.x, v.z - c0.z, dy > 0 ? dy*.6 : dy); if (dd < fr + .09) k = Math.min(k, Math.max(0, (dd - fr*.85)/(fr*.15 + .09))**1.3); } L[i] = k > 0 ? len*k*sl : -.06*sl; }
+      // 染色：腮紅附近的毛，越往毛尖越粉
+      let tint = null; if (dyes.length){ const base = new THREE.Color(c), col = new Float32Array(P.count*3), w = new THREE.Vector3(); let any = false;
+        for (let i = 0; i < P.count; i++){ w.fromBufferAttribute(P, i).applyMatrix4(toW); let r0 = 1, g0 = 1, b0 = 1;
+          for (const d of dyes){ const t = Math.max(0, 1 - w.distanceTo(d.p)/(d.r*1.5)); if (t > 0){ any = true; const k = Math.min(1, t*1.6)*.8; r0 += (d.color.r/Math.max(.05, base.r) - 1)*k; g0 += (d.color.g/Math.max(.05, base.g) - 1)*k; b0 += (d.color.b/Math.max(.05, base.b) - 1)*k; } }
+          col.set([Math.min(r0, 3), Math.min(g0, 3), Math.min(b0, 3)], i*3); }
+        if (any) tint = new THREE.BufferAttribute(col, 3); }
       const layers = QL(20);
-      for (let k = 1; k <= layers; k++){ const f = k/layers, g = geo.clone(), p = g.attributes.position;
+      for (let k = 1; k <= layers; k++){ const f = k/layers, g = geo.clone(), p = g.attributes.position; if (tint) g.setAttribute('color', tint);
         for (let i = 0; i < p.count; i++){ const nx = n.getX(i), ny = n.getY(i), nz = n.getZ(i), side = 1 - Math.abs(ny)*.5, l = L[i];
           p.setXYZ(i, p.getX(i) + nx*l*f, p.getY(i) + ny*l*f - .9*l*f*f*side, p.getZ(i) + nz*l*f); }
-        const m = new THREE.Mesh(g, faceOn(new THREE.MeshStandardMaterial({map:furGrey(), color:new THREE.Color(c).multiplyScalar(root(c) + (1.05 - root(c))*f), roughness:1, alphaMap:am, alphaTest:.04 + f*.88})));
+        const m = new THREE.Mesh(g, faceOn(new THREE.MeshStandardMaterial({vertexColors:!!tint, map:furGrey(), color:new THREE.Color(c).multiplyScalar(root(c) + (1.05 - root(c))*f), roughness:1, alphaMap:am, alphaTest:.04 + f*.88})));
         m.receiveShadow = true; if (k < layers*.4) m.castShadow = true; m.position.copy(mesh.position); m.quaternion.copy(mesh.quaternion); m.scale.copy(mesh.scale); parent.add(m); } } };
 })();
