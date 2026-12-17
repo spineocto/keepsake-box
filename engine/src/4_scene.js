@@ -241,9 +241,11 @@ function autoNest(hs){
   items.sort((a, b) => b.s.y*b.a - a.s.y*a.a);
   let crowded = 0;
   for (const o of items){ const hn = hMax > hMin ? (o.s.y - hMin)/(hMax - hMin) : .5, tz = (ID - FRONT)*(.75 - 1.5*hn);
+    // 前牆會擋住矮的東西：越矮，離前牆要越遠（從上往下斜著看，牆影子的深度）
+    const fr = Math.min(ID, Math.max(FRONT, (BH - FL - o.s.y)*.55));
     let best = null;
     for (const yaw of [0, .22, -.22, .45, -.45, Math.PI/2 - .2, -Math.PI/2 + .2]){ const bb = yawed(o.h, yaw);
-      for (let x = -IW - bb.min.x; x <= IW - bb.max.x + 1e-6; x += .12) for (let z = -ID - bb.min.z; z <= ID - FRONT - bb.max.z + 1e-6; z += .12){
+      for (let x = -IW - bb.min.x; x <= IW - bb.max.x + 1e-6; x += .12) for (let z = -ID - bb.min.z; z <= ID - fr - bb.max.z + 1e-6; z += .12){
         const f = {x0:x + bb.min.x, x1:x + bb.max.x, z0:z + bb.min.z, z1:z + bb.max.z, h:o.s.y}; let ov = 0, occ = 0; for (const p of placed){ ov += hit(f, p);
           // 擋住後面比較矮的東西：在它前面、左右重疊、又比它高
           const xo = Math.max(0, Math.min(f.x1, p.x1) - Math.max(f.x0, p.x0)); if (xo > 0 && p.h != null){ if (p.z1 < f.z0 + .4) occ += (Math.max(0, f.h - p.h + .3))*xo; else if (f.z1 < p.z0 + .4) occ += Math.max(0, p.h - f.h)*xo*.3; } }

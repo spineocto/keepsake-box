@@ -10,7 +10,7 @@ function paperPiece(shape, w, h, front, back, o = {}){
   function face(dz, puffed){ const g = new THREE.PlaneGeometry(w, h, 64, Math.max(8, Math.round(64*h/w))), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) p.setZ(i, zf(p.getX(i), p.getY(i)) + dz + (puffed ? pf(p.getX(i), p.getY(i)) : 0)); g.computeVertexNormals(); return g; }
   const grp = new THREE.Group();
-  const fm = new THREE.MeshStandardMaterial({map:front, alphaMap:alpha, alphaTest:.5, roughness:.95, bumpMap:o.bumpMap || clayBump, bumpScale:o.bumpScale ?? .5});
+  const fm = new THREE.MeshStandardMaterial({map:front, alphaMap:alpha, alphaTest:.5, roughness:o.roughnessMap ? 1 : .95, roughnessMap:o.roughnessMap || null, bumpMap:o.bumpMap || clayBump, bumpScale:o.bumpScale ?? .5});
   const bm = new THREE.MeshStandardMaterial({map:back || front, alphaMap:alpha, alphaTest:.5, roughness:.95, bumpMap:clayBump, bumpScale:.5, side:THREE.BackSide});
   if (back){ back.wrapS = THREE.RepeatWrapping; back.repeat.x = -1; back.offset.x = 1; }
   const dm = new THREE.MeshDepthMaterial({alphaMap:alpha, alphaTest:.5, depthPacking:THREE.RGBADepthPacking, side:THREE.DoubleSide});

@@ -39,6 +39,8 @@
 
 ## items
 
+沒有適合的小物件也沒關係：`polaroid` 和 `postcard` 是空白的殼，裝的是你們自己的照片和字，只靠它們也能做出一整盒。照片要內嵌就自己轉成 `data:image/jpeg;base64,...`。
+
 每一樣都有：
 
 - `thing`：是什麼（下表）
@@ -59,6 +61,8 @@
 | `slide` | 白框反轉片 | `photo` 圖片網址或 data:、`scene`（沒照片時的內建小畫）、`caption`、`mark` |
 | `holo` | 鐳射透卡 | `frames` |
 | `critter` | 自己捏的動物，見下面 | `critter: {...}` |
+| `polaroid` | 拍立得：方形相片 + 底下手寫一行 | `photo` 網址或 data:、`scene`（沒照片時的小畫 snow/lake/stars）、`caption`、`date`、`focus:[x,y]` 照片對準哪裡、`color` 框色、`ink` |
+| `postcard` | 明信片：正面照片，背面手寫 + 郵票 + 郵戳 | `photo`、`scene`、`caption`（正面一行字）、`border`、`stamp`（小畫名或一兩個字）、`stampColor`、`date`、`to`、`sign`、`color` 紙色 |
 
 寫錯 `thing` 名字會變成票根，記得檢查。
 
