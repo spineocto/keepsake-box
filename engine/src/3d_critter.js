@@ -124,7 +124,9 @@ THINGS.critter = (it) => {
   // ---- 料子的邊：毛絨、羊毛氈的輪廓會毛一點 ----
   // 材質如果說 all:true（像長毛），每一塊用到它的部位都穿上（尾巴、耳朵、腳也長毛）；五官附近的毛會自動變短
   if (CRITTER_MATS[matName] && CRITTER_MATS[matName].all){ g.updateMatrixWorld(true); const mine = [], feats = [];
-    g.traverse(o => { if (!o.isMesh) return; const ud = o.material && o.material.userData; if (ud && ud.critMat === matName) mine.push(o); else feats.push(o.getWorldPosition(new THREE.Vector3())); });
+    g.traverse(o => { if (!o.isMesh) return; const ud = o.material && o.material.userData; if (ud && ud.critMat === matName) mine.push(o); else { const gb = o.geometry; gb.computeBoundingBox(); gb.computeBoundingSphere(); const ws = o.getWorldScale(new THREE.Vector3()), sz = gb.boundingBox.getSize(new THREE.Vector3()).multiply(ws), r = gb.boundingSphere.radius*Math.max(ws.x, ws.y, ws.z);
+      // 只把眼睛、鼻子這種小小一顆的五官算進去；鬍鬚、嘴線這種細線，和圍巾這種大配件不算
+      if (Math.min(sz.x, sz.y, sz.z) > .02 && r < .2) feats.push({p:gb.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), r}); } });
     mine.forEach(t => CRITTER_MATS[matName].dress(t, t.parent, t.material.userData.critCol, feats, mine)); }
   else if (CRITTER_MATS[matName] && CRITTER_MATS[matName].dress){ g.updateMatrixWorld(true); [body, head, parts.belly, parts.snout].filter(Boolean).forEach(t => CRITTER_MATS[matName].dress(t, g, t === parts.belly ? S.belly : t === parts.snout ? ((S.snout && S.snout.color) || base) : base)); }
   else if (fuzzy(matName) && S.fuzz !== false){ [body, head].forEach(t => edgeFuzz(t, base, matName === 'toy' ? {len:.035, layers:8, rep:[30, 15]} : {len:.025, layers:7, rep:[24, 12]})); }

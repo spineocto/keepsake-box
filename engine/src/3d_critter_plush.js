@@ -38,7 +38,7 @@
       const covers = others.filter(o => o !== mesh).map(o => { o.geometry.computeBoundingSphere(); const os = new THREE.Vector3(); o.getWorldScale(os); return {o, inv:o.matrixWorld.clone().invert(), r:o.geometry.boundingSphere.radius, R:o.geometry.boundingSphere.radius*Math.max(os.x, os.y, os.z)}; }).filter(q => q.R < R), lp = new THREE.Vector3();
       for (let i = 0; i < P.count; i++){ v.fromBufferAttribute(P, i).applyMatrix4(toW); let k = 1;
         for (const q of covers){ lp.copy(v).applyMatrix4(q.inv); const bb = q.o.geometry.boundingBox || (q.o.geometry.computeBoundingBox(), q.o.geometry.boundingBox), c0 = bb.getCenter(new THREE.Vector3()), hs = bb.getSize(new THREE.Vector3()).multiplyScalar(.5);
-          const e = ((lp.x - c0.x)/hs.x)**2 + ((lp.y - c0.y)/hs.y)**2 + ((lp.z - c0.z)/hs.z)**2; if (e < 1.15) { k = 0; break; } } for (const f of feats){ const dy = v.y - f.y, dd = Math.hypot(v.x - f.x, v.z - f.z, dy > 0 ? dy*.45 : dy); if (dd < .28) k = Math.min(k, Math.max(0, (dd - .1)/.18)**1.5); } L[i] = k > 0 ? len*k*sl : -.06*sl; }
+          const e = ((lp.x - c0.x)/hs.x)**2 + ((lp.y - c0.y)/hs.y)**2 + ((lp.z - c0.z)/hs.z)**2; if (e < 1.15) { k = 0; break; } } for (const f of feats){ const c0 = f.p || f, fr = f.r || .08, dy = v.y - c0.y, dd = Math.hypot(v.x - c0.x, v.z - c0.z, dy > 0 ? dy*.6 : dy); if (dd < fr + .09) k = Math.min(k, Math.max(0, (dd - fr*.85)/(fr*.15 + .09))**1.3); } L[i] = k > 0 ? len*k*sl : -.06*sl; }
       const layers = QL(20);
       for (let k = 1; k <= layers; k++){ const f = k/layers, g = geo.clone(), p = g.attributes.position;
         for (let i = 0; i < p.count; i++){ const nx = n.getX(i), ny = n.getY(i), nz = n.getZ(i), side = 1 - Math.abs(ny)*.5, l = L[i];
