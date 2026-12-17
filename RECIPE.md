@@ -58,8 +58,42 @@
 | `film` | 兩格捲起來的 35mm 膠片 | `film: {type: "slide" \| "negative", frames: ["snow", "lake", "stars" 或圖片網址]}` |
 | `slide` | 白框反轉片 | `photo` 圖片網址或 data:、`scene`（沒照片時的內建小畫）、`caption`、`mark` |
 | `holo` | 鐳射透卡 | `frames` |
+| `critter` | 自己捏的動物，見下面 | `critter: {...}` |
 
 寫錯 `thing` 名字會變成票根，記得檢查。
+
+## critter：捏一隻自己家的動物
+
+`{"thing": "critter", "title": "…", "note": "…", "critter": { … }}`。全部欄位都能省略，`preset` 給一個起點，其他欄位蓋過它。
+
+```jsonc
+{
+  "preset": "fox",            // fox cat bunny bear dog mouse bird frog，只是起點
+  "material": "felt",         // clay 黏土 | plush 毛絨 | felt 羊毛氈 | crochet 鉤針 | wood 木頭
+  "materials": {"ears": "clay"},   // 個別部位換材質：body belly head snout ears paws tail wings spots
+  "color": "#d9783a",         // 主色
+  "belly": "#f6ead8",         // 肚子那塊；false 不要
+  "body": [0.55, 0.62, 0.5],  // 身體的寬、高、厚
+  "head": 0.5,                // 頭的半徑
+  "snout": {"len": 0.4, "size": 0.2, "color": "#f6ead8"},   // 口鼻；"shape": "beak" 是鳥嘴；false 不要
+  "nose": "#2b211e",          // 鼻頭顏色；null 不要
+  "eyes": {"type": "safety", "size": 0.075, "gap": 0.36, "height": 0.12},  // safety 亮亮的安全眼 | button 扣子 | stitched 縫的瞇瞇眼 | bulge 青蛙的凸眼
+  "ears": {"shape": "pointy", "size": 0.34, "inner": "#f6ead8", "tip": "#3b2a24", "tilt": 0},  // pointy | round | long | floppy | none
+  "tail": {"shape": "fluffy", "length": 1.25, "size": 0.3, "tip": "#f6ead8", "side": 1},       // fluffy | thin | curl | puff | fan | none
+  "paws": "#3b2a24",          // 腳掌顏色
+  "cheeks": "#f2a7ad",        // 腮紅
+  "whiskers": true,           // 鬍鬚
+  "mouth": true,              // 嘴巴一條線
+  "wings": true,              // 小翅膀
+  "spots": [{"on": "body", "at": [0.6, 0.3, 0.5], "size": 0.15, "color": "#ffffff"}],   // 貼在身上的斑點，at 是方向
+  "extras": [                 // 自由零件：圍巾、帽子、角、花……什麼都行
+    {"shape": "torus", "size": [0.5, 0.1], "at": [0, 1.1, 0.05], "rotate": [90, 0, 0], "color": "#b2453f", "material": "felt"},
+    {"shape": "cone", "size": [0.08, 0.3], "snap": "head", "at": [0.3, 1, 0], "color": "#f4e3c0"}   // snap 會把它貼在頭的表面上
+  ]
+}
+```
+
+眼睛、鼻子、腮紅、斑點都會自動貼在臉和身體的表面，不會浮在外面。動物面向看的人（+z），坐著大約 2 高；`extras` 的 `shape` 有 sphere box cylinder cone capsule torus。
 
 ## letter
 

@@ -1,0 +1,72 @@
+{
+  "to": "你",
+  "from": "我",
+  "tags": false,
+  "box": {
+    "fit": 0.92
+  },
+  "colors": {
+    "lining": "#a9b9c9",
+    "bed": "#d9cbb8"
+  },
+  "items": [
+    {
+      "thing": "critter",
+      "title": "小狐狸",
+      "note": "羊毛氈",
+      "critter": {
+        "preset": "fox",
+        "material": "felt"
+      }
+    },
+    {
+      "thing": "critter",
+      "title": "小貓",
+      "note": "毛絨",
+      "critter": {
+        "preset": "cat",
+        "material": "plush"
+      }
+    },
+    {
+      "thing": "critter",
+      "title": "兔子",
+      "note": "鉤針",
+      "critter": {
+        "preset": "bunny",
+        "material": "crochet"
+      }
+    },
+    {
+      "thing": "critter",
+      "title": "熊",
+      "note": "黏土",
+      "critter": {
+        "preset": "bear",
+        "material": "clay",
+        "extras": [
+          {
+            "shape": "torus",
+            "size": [
+              0.5,
+              0.1
+            ],
+            "at": [
+              0,
+              1.1,
+              0.05
+            ],
+            "rotate": [
+              90,
+              0,
+              0
+            ],
+            "color": "#b2453f",
+            "material": "felt"
+          }
+        ]
+      }
+    }
+  ],
+  "title": "捏動物小樣"
+}
