@@ -6,7 +6,7 @@
 // 用法（只在試看的時候）：配方 "scripts": ["samples/這個檔案.js"]，items 裡 "thing": 這個名字。
 // 毛線聖誕襪（設計：魚魚）：照針織圖一針一針排的花樣、蓬蓬的白邊、掛繩。
 
-// 毛線聖誕襪：魚魚搓的那隻（一針一針排的雪花和小愛心、毛絨絨的白邊、紅毛線掛繩）
+// 毛線聖誕襪（一針一針排的雪花和小愛心、毛絨絨的白邊、紅毛線掛繩）
 THINGS.stocking = (it) => {
   const g = new THREE.Group(), body = new THREE.Group(); body.position.x = -.45; g.add(body);
   const RED = C3(it.color || '#cc2c30'), RS = RED.getRGB({}, THREE.SRGBColorSpace), lit = (c, l) => `rgb(${Math.min(255, RS.r*255*l)|0},${Math.min(255, RS.g*255*l)|0},${Math.min(255, RS.b*255*l)|0})`;

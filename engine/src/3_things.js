@@ -1,6 +1,6 @@
 // ================= 小東西：每一樣回傳 {obj, h(高度), back:'self'|'tag'} =================
 const THINGS = {};
-// 膠片小場景（沒有照片的時候用）：snow 雪夜小屋、lake 鏡湖上的小船、stars 星空。畫成有顆粒的底片
+// 膠片小場景（沒有照片的時候用）：snow 雪夜小屋、lake 湖上一條小船、stars 星空。畫成有顆粒的底片
 const FILM_SCENES = {
   snow:(g, w, h, r) => { let gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1d2a52'); gr.addColorStop(.6, '#4b5d93'); gr.addColorStop(1, '#8b9cc8'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     g.fillStyle = '#eef2fb'; g.beginPath(); g.moveTo(0, h*.72); g.quadraticCurveTo(w*.35, h*.58, w*.6, h*.7); g.quadraticCurveTo(w*.85, h*.8, w, h*.66); g.lineTo(w, h); g.lineTo(0, h); g.fill();

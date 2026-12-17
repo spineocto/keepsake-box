@@ -6,7 +6,7 @@
 // 用法（只在試看的時候）：配方 "scripts": ["samples/這個檔案.js"]，items 裡 "thing": 這個名字。
 // 黏土刺蝟（設計：魚魚）：奶油色乾裂黏土、杏仁形軟刺、手裡捧著一顆心。
 
-// 黏土刺蝟：魚魚捏的那隻（奶油色乾裂黏土、杏仁形紫色軟刺、小手捧著紅心）
+// 黏土刺蝟（奶油色乾裂黏土、杏仁形紫色軟刺、小手捧著紅心）
 let _crack = null;
 function crackDraw(g, w, h, forBump){ const r = rnd(21);
   g.fillStyle = forBump ? '#808080' : '#f2e6d6'; g.fillRect(0, 0, w, h);

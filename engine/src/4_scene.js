@@ -207,7 +207,7 @@ if (PETAL){ boxG.updateMatrixWorld(true);
 let envelope = null;
 let LS = null;
 if (hasLetter && R.letter.style !== 'sheet'){
-  // 魚魚的火漆信：盒子裡放一個封好的信封（她的牛皮紙信封 + 紫色火漆 V），拿起來在盒子上方拆
+  // 火漆信：盒子裡放一個封好的信封（牛皮紙信封 + 火漆），拿起來在盒子上方拆
   LS = makeLetterStage(R.letter, {say:t => window.__say && window.__say(t), close:() => window.__closeLetter && window.__closeLetter()});
   const holder = new THREE.Group(), env = LS.boxCopy(); env.scale.setScalar(R.letter.scale || .53); holder.add(env); // 跟舊信封一樣高（1.6），烘焙好的位置才放得下，角不會戳進盒壁
   boxG.add(holder); settle(holder, slots[0][0] + .1, slots[0][1], -.18); holder.position.y += .25; holder.rotation.x = .06;

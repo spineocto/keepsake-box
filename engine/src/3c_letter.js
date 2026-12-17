@@ -1,4 +1,4 @@
-// ===== 魚魚的火漆信（原稿 魚魚的原稿/letter.html），搬進盒子：拿起信封時在盒子上方打開自己的小舞台 =====
+// ===== 火漆信（設計：魚魚）：拿起信封時在盒子上方打開自己的小舞台 =====
 function makeLetterStage(LR, hooks){
 const scene = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(32, W()/H(), .1, 100);
 // ---- 光：暖色主光從左上，冷一點的補光，天光 ----

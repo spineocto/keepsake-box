@@ -273,7 +273,7 @@ function rimFibers(parent, pts, col, n, seed){ const r = rnd(seed), geo = new TH
   for (let i = 0; i < n; i++){ const a = pts[Math.floor(r()*pts.length)], b = pts[(pts.indexOf(a) + 1) % pts.length]; P.lerpVectors(a, b, r());
     D.set(r() - .5, r()*.9 + .1, r() - .5).normalize(); Q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), D); S.set(1, .03 + r()*.06, 1); M.compose(P, Q, S); m.setMatrixAt(i, M); }
   m.castShadow = false; parent.add(m); return m; }
-// 毛氈的絨：照魚魚襪子白邊的做法，一層一層往外疊半透明的殼，越外層纖維越稀
+// 毛氈的絨：一層一層往外疊半透明的殼，越外層纖維越稀
 let _fuzzA = null;
 function fuzzAlpha(){ if (_fuzzA) return _fuzzA; _fuzzA = canvasTex(512, 512, (g, w, h) => { const r = rnd(91); g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.lineCap = 'round';
   for (let i = 0; i < 26000; i++){ const v = 90 + r()*165 | 0, x = r()*w, y = r()*h, a = r()*7, l = 2 + r()*7; g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = .8 + r()*1.4;

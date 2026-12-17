@@ -1,5 +1,4 @@
-// ================= 魚魚搓的兩樣：反轉片（白紙框幻燈片）、鐳射透卡 =================
-// 原稿：3d小樣 slide.html / ticket.final-1217.html（她的設計，樣子照搬，只補了背面、影子、和盒子的連動）
+// ================= 反轉片（白紙框幻燈片）、鐳射透卡（設計：魚魚） =================
 
 const loadImg = (src, done) => { if (!src) return null; const im = new Image(); im.onload = () => done(im); im.src = src; return im; };
 const coverDraw = (g, im, x, y, w, h) => { const s = Math.max(w/im.width, h/im.height); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.drawImage(im, x + (w - im.width*s)/2, y + (h - im.height*s)/2, im.width*s, im.height*s); g.restore(); };
@@ -12,7 +11,7 @@ THINGS.slide = (it) => {
   const rr = (sh, x, y, w, h, r) => { sh.moveTo(x + r, y); sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r); sh.lineTo(x + w, y + h - r); sh.quadraticCurveTo(x + w, y + h, x + w - r, y + h); sh.lineTo(x + r, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - r); sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y); };
   const sh = new THREE.Shape(); rr(sh, -SZ/2, -SZ/2, SZ, SZ, .22); const hole = new THREE.Path(); rr(hole, -WW/2, -WH/2, WW, WH, .07); sh.holes.push(hole);
   const mg = new THREE.ExtrudeGeometry(sh, {depth:DP, bevelEnabled:true, bevelThickness:.012, bevelSize:.012, bevelSegments:2, curveSegments:10}); mg.rotateX(-Math.PI/2);
-  // 一張圖兩半：左半是正面（她畫的版面），右半是背面（鉛筆寫的悄悄話，左右對好不會反字）
+  // 一張圖兩半：左半是正面，右半是背面（鉛筆寫的悄悄話，左右對好不會反字）
   { const p = mg.attributes.position, n = mg.attributes.normal, uv = mg.attributes.uv; for (let i = 0; i < p.count; i++){ const u = (p.getX(i) + SZ/2)/SZ, v = (-p.getZ(i) + SZ/2)/SZ; uv.setXY(i, n.getY(i) < -.5 ? .5 + (1 - u)*.5 : u*.5, v); } }
   const caption = it.caption != null ? it.caption : [R.from, R.to].filter(Boolean).join(' & '), label = it.mark != null ? it.mark : 'REVERSAL  35mm  ·  01';
   const paper = canvasTex(2048, 1024, (g, W2, h) => { const w = W2/2;
@@ -55,7 +54,7 @@ THINGS.slide = (it) => {
   const glowT = canvasTex(256, 256, (x, w, h) => { const gr = x.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, 'rgba(255,236,200,1)'); gr.addColorStop(.35, 'rgba(255,214,160,.55)'); gr.addColorStop(1, 'rgba(255,200,140,0)'); x.fillStyle = gr; x.fillRect(0, 0, w, h); });
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({map:glowT, transparent:true, opacity:0, depthWrite:false, blending:THREE.AdditiveBlending})); glow.scale.set(5.2, 4.4, 1); glow.position.y = -.5; glow.renderOrder = -1; glow.visible = false; g.add(glow);
   // 不放真的燈：場景裡多一盞燈，整盒每一樣東西都要多算一次光，拿起放下還會讓所有材質重編譯（這就是卡的原因）。
-  // 亮起來只靠片子自己發光＋背後一團暖光；暖光只在看正面時出現，隨角度慢慢淡，不會一跳一跳地閃（照她原稿：燈固定在片子後面）
+  // 亮起來只靠片子自己發光＋背後一團暖光；暖光只在看正面時出現，隨角度慢慢淡，不會一跳一跳地閃（燈固定在片子後面）
   let lit = 0; const _n = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion();
   const hold = e => { lit = e; filmM.emissiveIntensity = e*1.05; filmM.color.setScalar(.35 + e*.25); if (e < .01){ glow.visible = false; glow.material.opacity = 0; } };
   g.userData.tick = () => { if (lit < .01) return; g.getWorldQuaternion(_q); g.getWorldPosition(_p); const f = _n.set(0, 1, 0).applyQuaternion(_q).dot(_p.sub(cam.position).negate().normalize());

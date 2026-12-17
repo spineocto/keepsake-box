@@ -6,7 +6,7 @@
 // 用法（只在試看的時候）：配方 "scripts": ["samples/這個檔案.js"]，items 裡 "thing": 這個名字。
 // 小章魚：小玩偶（toy）／鉤針（crochet）。斑點、鈕扣眼睛、縫線都是真的幾何。
 
-// 羊毛氈小章魚 v3：照魚魚找的那張參考——雲斑混色、霧面、邊緣微微發亮、觸手粗粗的往上捲、底下一排白色小吸盤
+// 羊毛氈小章魚：雲斑混色、霧面、邊緣微微發亮、觸手粗粗的往上捲、底下一排白色小吸盤
 function feltOctopus(it){
   const c = it.color || '#8fb0e6', spotC = it.spots || '#9673d4', octo = new THREE.Group();
   const SPOTS = [[-.35, .55, .76, .24], [.3, .72, .62, .19], [.62, .35, .7, .2], [-.7, .25, .62, .15], [0, .92, .38, .15], [-.15, .2, -.97, .22], [.6, .5, -.6, .2], [-.62, .62, -.45, .18]];
@@ -51,7 +51,7 @@ function feltOctopus(it){
   }
   const onHead = (n, lift = 0) => n.clone().normalize().multiply(S).add(up).addScaledVector(n.clone().normalize(), lift);
   const face = (x, y, lift) => { const n = new THREE.Vector3(x, y, Math.sqrt(Math.max(0, 1 - x*x - y*y))).normalize(); return {n, p:onHead(n, lift)}; };
-  // 扣子眼睛：魚魚誇過的那對，留著
+  // 扣子眼睛
   [-.27, .27].forEach(x => { const f = face(x, .03, .02); const b = mesh(new THREE.CylinderGeometry(.12, .12, .06, 28), button); b.position.copy(f.p); b.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), f.n); octo.add(b);
     [[-.032, -.032], [.032, .032], [-.032, .032], [.032, -.032]].forEach(h => b.add(mesh(new THREE.CylinderGeometry(.013, .013, .02, 8), new THREE.MeshStandardMaterial({color:'#0c090e'}), h[0], .03, h[1])));
     b.add(mesh(new THREE.SphereGeometry(.026, 8, 6), new THREE.MeshStandardMaterial({color:'#fff', roughness:.2}), -.045, .035, -.045)); });
