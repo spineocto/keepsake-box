@@ -12,6 +12,8 @@ const wrapM = (kind, w, h, seed) => wrapMaterial(WR.material || 'kraft', {kind, 
 const wEnd = wrapM('end', PD, GH, 520), wSide = wrapM('side', PW, GH, 521), wSeam = wrapM('seam', PW, GH, 522), wTop = wrapM('side', PW, PD, 523);
 const kraftIn = new THREE.MeshStandardMaterial({map:kraftTex(mixHex(PAL.box, '#f3e6d2', .12), 4), roughness:.95});
 const PETAL = !!(R.box && R.box.open === 'petal');
+// 沒有烘焙擺法時自動排成一窩（R.layout:false 退回舊的格子）。先放一個空陣列，後面量好每件東西的大小再填
+const AUTO = !PETAL && !Array.isArray(R.layout) && R.layout !== false; if (AUTO) R.layout = [];
 // 盒內襯紙：可選 colors.lining，小星點印花
 const liningM = PAL.lining ? new THREE.MeshStandardMaterial({roughness:.92, map:canvasTex(512, 512, (g, w, h) => { const r = rnd(31); g.fillStyle = PAL.lining; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 9000; i++){ g.fillStyle = `rgba(255,255,255,${r()*.05})`; g.fillRect(r()*w, r()*h, 1 + r()*3, 1); }
@@ -217,8 +219,44 @@ else if (hasLetter){ const w = 2.6, h = 1.6, cw = 1300, ch = 800, EB = PAL.envel
   boxG.add(holder); settle(holder, slots[0][0] + .1, slots[0][1], -.18); holder.position.y += .25; holder.rotation.x = .06;
   holder.userData = {letter:true, home:{p:holder.position.clone(), q:holder.quaternion.clone()}}; picks.push(holder); envelope = holder; }
 
+// 自動擺一窩：信靠在後牆，高的往後、矮的往前，互不壓到，離前牆留一段讓它看得見，整體往中間收
+if (AUTO){ R.layout = autoNest(picks); window.__layoutInfo = R.layout.info; }
+function autoNest(hs){
+  const FL = BH*.15, IW = BW/2 - WT/2 - .12, ID = BD/2 - WT/2 - .12, FRONT = .55, GAP = .06, out = [], placed = [], r = rnd(29);
+  const yawed = (h, yaw, tiltX = 0) => { h.rotation.set(tiltX, yaw, 0); h.position.set(0, 0, 0); h.updateMatrixWorld(true); return visBox(h); };
+  // 只量看得見的東西（藏起來的吊牌、背面卡片不算）
+  const fresh = new WeakSet(), visBox = (h) => { const B = new THREE.Box3(), t = new THREE.Box3(), skip = new Set(); if (h.userData.tag && R.tags === false) h.userData.tag.traverse(c => skip.add(c)); h.traverseVisible(m => { if (!m.isMesh || skip.has(m)) return; if (m.isInstancedMesh){ t.makeEmpty(); t.expandByObject(m); } else { if (!fresh.has(m.geometry)){ m.geometry.computeBoundingBox(); fresh.add(m.geometry); } t.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); } B.union(t); }); return B.isEmpty() ? new THREE.Box3().setFromObject(h) : B; };
+  const pose = (h, x, z, bb) => { h.position.set(x, FL - bb.min.y, z); h.updateMatrixWorld(true); return {p:h.position.toArray().map(v => +v.toFixed(4)), q:h.quaternion.toArray().map(v => +v.toFixed(5))}; };
+  const hit = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) + GAP) * Math.max(0, Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0) + GAP);
+  let back = -ID;
+  // 信：躺著的信封往後掀 63°，下緣落在盒底，上緣靠著後牆
+  const L = hs.find(h => h.userData.letter);
+  if (L){ const bb = yawed(L, -.04, 1.1); const z = -ID - bb.min.z + .02, x = (r() - .5)*.4; out[hs.indexOf(L)] = pose(L, x, z, bb);
+    placed.push({x0:x + bb.min.x, x1:x + bb.max.x, z0:-ID, z1:z + bb.max.z - .25}); }
+  const items = hs.filter(h => !h.userData.letter).map(h => { const bb = yawed(h, 0); const s = bb.getSize(new THREE.Vector3()); return {h, s, a:s.x*s.z}; });
+  const hMax = Math.max(...items.map(o => o.s.y), 1), hMin = Math.min(...items.map(o => o.s.y), 0);
+  items.sort((a, b) => b.s.y*b.a - a.s.y*a.a);
+  let crowded = 0;
+  for (const o of items){ const hn = hMax > hMin ? (o.s.y - hMin)/(hMax - hMin) : .5, tz = (ID - FRONT)*(.75 - 1.5*hn);
+    let best = null;
+    for (const yaw of [0, .22, -.22, .45, -.45, Math.PI/2 - .2, -Math.PI/2 + .2]){ const bb = yawed(o.h, yaw);
+      for (let x = -IW - bb.min.x; x <= IW - bb.max.x + 1e-6; x += .12) for (let z = -ID - bb.min.z; z <= ID - FRONT - bb.max.z + 1e-6; z += .12){
+        const f = {x0:x + bb.min.x, x1:x + bb.max.x, z0:z + bb.min.z, z1:z + bb.max.z, h:o.s.y}; let ov = 0, occ = 0; for (const p of placed){ ov += hit(f, p);
+          // 擋住後面比較矮的東西：在它前面、左右重疊、又比它高
+          const xo = Math.max(0, Math.min(f.x1, p.x1) - Math.max(f.x0, p.x0)); if (xo > 0 && p.h != null){ if (p.z1 < f.z0 + .4) occ += (Math.max(0, f.h - p.h + .3))*xo; else if (f.z1 < p.z0 + .4) occ += Math.max(0, p.h - f.h)*xo*.3; } }
+        let cx = 0, cz = 0; placed.forEach(p => { cx += (p.x0 + p.x1)/2; cz += (p.z0 + p.z1)/2; });
+        const sc = ov*40 + occ*1.5 + Math.abs(z - tz)*.6 + Math.abs(x)*.25 + Math.abs(yaw)*.6 + (placed.length ? Math.hypot(x - cx/placed.length, z - cz/placed.length)*.15 : 0) + r()*.05;
+        if (!best || sc < best.sc) best = {sc, x, z, yaw, f, ov}; } }
+    if (!best){ crowded++; best = {x:0, z:0, yaw:0, f:{x0:0, x1:0, z0:0, z1:0}, ov:1}; }
+    else if (best.ov > 1e-3) crowded++;
+    const bb = yawed(o.h, best.yaw); out[hs.indexOf(o.h)] = pose(o.h, best.x, best.z, bb); placed.push(best.f); }
+  hs.forEach((h, i) => { if (!out[i]) out[i] = pose(h, h.position.x, h.position.z, yawed(h, 0)); });
+  if (crowded) console.warn(`[keepsake-box] 盒子太擠：有 ${crowded} 樣東西放不開，少放幾樣或把 box.fit 調大`);
+  out.info = {crowded}; return out; }
+
 // 烘焙好的擺法（R.layout：每件東西的位置和旋轉，物理沉降算出來的），有就直接套上
 if (Array.isArray(R.layout)) picks.forEach((h, i) => { const L = R.layout[i]; if (!L) return; h.position.fromArray(L.p); h.quaternion.fromArray(L.q); h.userData.home = Object.assign(h.userData.home || {}, {p:h.position.clone(), q:h.quaternion.clone()}); });
+
 
 // ---- 大張薄紙（有烘焙擺法時用）：兩張預先摺好的薄紙交叉鋪在盒底，大塊的摺面；東西壓著的地方被壓平，周圍鼓起來一圈托住它；靠牆的地方順著牆往上摺一點 ----
 if (Array.isArray(R.layout) && !PETAL && R.bed === 'tissue'){ boxG.updateMatrixWorld(true); const FL = BH*.15, IW = BW/2 - WT/2 - .02, ID = BD/2 - WT/2 - .02;
