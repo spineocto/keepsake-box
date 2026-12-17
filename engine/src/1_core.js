@@ -8,7 +8,9 @@ const W = () => innerWidth, H = () => innerHeight;
 const Q = {low: R.quality === 'low' || (R.quality !== 'high' && (matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600 || (navigator.hardwareConcurrency || 8) <= 4))};
 const QL = n => Q.low ? Math.max(2, Math.ceil(n*.5)) : n;
 const renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true, powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio, Q.low ? 1.5 : 2)); renderer.setSize(W(), H());
+// 手機也先用清楚的 2 倍；畫面卡的話 5_ui 的 loop 會自己往下調
+const AQ = {dpr:Math.min(devicePixelRatio, 2), sum:0, n:0, last:0};
+renderer.setPixelRatio(AQ.dpr); renderer.setSize(W(), H());
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.autoClear = false;
@@ -172,7 +174,7 @@ function creaseNormalTex(seed, n = 256, count = 34, k = .2){ const r = rnd(seed)
   t.colorSpace = THREE.NoColorSpace; return t; }
 // 整個包起來的禮物紙：每一面一張自己的紙貼圖（世界尺寸一樣細），兩頭是包禮物摺進去的梯形摺邊，背面一條接縫
 // kind: 'side' 一般面、'end' 兩頭摺邊、'seam' 背面接縫。w,h 是這一面的世界尺寸（end/side/seam 的 h 是整個禮物的總高）
-function wrapFaceTex(kind, w, h, hex, seed, stamp){ const PX = Math.min(150, 2048/Math.max(w, h)), cw = Math.round(w*PX), ch = Math.round(h*PX), base = C3(hex).getRGB({}, THREE.SRGBColorSpace), A = cw*ch/(512*512);
+function wrapFaceTex(kind, w, h, hex, seed, stamp){ const PX = Math.min(Q.low ? 110 : 150, (Q.low ? 1280 : 2048)/Math.max(w, h)), cw = Math.round(w*PX), ch = Math.round(h*PX), base = C3(hex).getRGB({}, THREE.SRGBColorSpace), A = cw*ch/(512*512);
   const tone = k => { const f = 1 + k*.35; return `${Math.min(255, base.r*255*f)|0},${Math.min(255, base.g*255*f)|0},${Math.min(255, base.b*255*f)|0}`; };
   return canvasTex(cw, ch, (g) => { const r = rnd(seed); g.fillStyle = `rgb(${tone(0)})`; g.fillRect(0, 0, cw, ch);
     for (let i = 0; i < 120*A; i++){ const x = r()*cw, y = r()*ch, rr = 60 + r()*160, k = (r() - .5)*.12, gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, `rgba(${tone(k)},.5)`); gr.addColorStop(1, `rgba(${tone(k)},0)`); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr*2, rr*2); }

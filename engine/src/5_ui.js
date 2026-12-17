@@ -46,7 +46,7 @@ async function closeBox(){
   lid.rotation.copy(lidRotHome); }
   ribbon.visible = true;
   await tween(600, t => { const e = ease(t); bow.scale.setScalar(.1 + e*.9); bow.rotation.y = (1 - e)*1.2; bow.position.y = bowY0 + (1 - e)*.8; fadeMs.forEach(m => m.opacity = e); });
-  state = 'closed'; say(HT.open);
+  state = 'closed'; say(HT.open); if (window.__early && window.__early.tap && state === 'closed') openBox();
 }
 // 拿起來：放到鏡頭前面，畫在最上層
 const veilScene = new THREE.Scene(), veilCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -145,6 +145,8 @@ document.addEventListener('visibilitychange', poke);
 function loop(now){
   requestAnimationFrame(loop); frameN++;
   const active = tweens.length || dragging || state === 'held' || state === 'busy' || state === 'opening' || state === 'closing' || state === 'letter' || now - lastIn < 1500 || Math.abs(vy) > .0005;
+  // 畫質跟著裝置：動起來的時候量每幀花多久，太慢就把解析度往下調一階（最低 1.25 倍）
+  if (active && R.quality !== 'high'){ const d = now - AQ.last; if (d > 0 && d < 200){ AQ.sum += d; if (++AQ.n >= 45){ const avg = AQ.sum/AQ.n; AQ.sum = AQ.n = 0; if (avg > 30 && AQ.dpr > 1.25){ AQ.dpr = Math.max(1.25, AQ.dpr - .25); renderer.setPixelRatio(AQ.dpr); renderer.setSize(W(), H()); } } } } AQ.last = now;
   if (!active && R.saver !== false){ if (state === 'closed' ? now - lastDraw < 1000 : (frameN & 1)) return; }
   lastDraw = now;
   const t = now/1000;
@@ -174,6 +176,8 @@ window.__census = () => { const out = {}; const add = (k, o) => { const e = out[
   const own = new Map(); picks.forEach((h, i) => h.traverse(o => own.set(o, i + ':' + (h.userData.letter ? 'letter' : ((h.userData.it || {}).thing || (h.userData.it || {}).type)))));
   scene.traverse(o => { if (!o.isMesh || !o.visible) return; add(own.get(o) || ('scene:' + (o.parent && o.parent.name || o.geometry.type)), o); });
   return Object.entries(out).sort((a, b) => b[1][1] - a[1][1]).map(([k, v]) => k + ' meshes ' + v[0] + ' tris ' + v[1] + ' shadowcasters ' + v[2]).join('\n'); };
+// 先把所有材質的 shader 編好（手機上第一次畫會卡好幾秒），能平行編就平行編
+if (renderer.compileAsync){ try { await renderer.compileAsync(scene, cam); if (LS) await renderer.compileAsync(LS.scene, LS.cam); } catch (e){} }
 window.__ready = true; requestAnimationFrame(loop); say(HT.open);
 
 // 烘焙用：把每件東西的碰撞點（盒內座標系、相對於自己的 holder）交出去，給外面的物理烘焙

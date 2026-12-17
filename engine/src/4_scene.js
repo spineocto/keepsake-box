@@ -156,14 +156,17 @@ function settle(obj, sx, sz, rot){ obj.rotation.y = rot; obj.updateMatrixWorld(t
 { const span = Math.max(BW, BD*1.2), a = W()/H(); cam.fov = a < 1 ? 40 : 30; cam.aspect = a; cam.updateProjectionMatrix(); renderer.setSize(W(), H());
   const hf = 2*Math.atan(Math.tan(cam.fov*Math.PI/360)*a), oP = new THREE.Vector3(0, span*1.32 + 3.2, span*.72 + 2.2), oL = new THREE.Vector3(0, .2, .3), k = Math.max(1, (BW*1.12/2)/Math.tan(hf/2)/oP.distanceTo(oL));
   const l = new THREE.Vector3(0, 1.1, 0); cam.position.set(0, span*.95 + 3, span*1.45 + 4).sub(l).multiplyScalar(k).add(l); cam.lookAt(l);
-  try { renderer.render(scene, cam); } catch (e){} await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); }
+  try { renderer.render(scene, cam); } catch (e){}
+  if (!window.__early){ window.__early = {tap:false}; const h = document.getElementById('hint'); h.textContent = (R.hints && R.hints.wait) || '稍等一下，正在把東西放進盒子'; h.classList.add('on'); addEventListener('pointerup', () => { window.__early.tap = true; }, {once:true}); } await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); }
 const _yield = () => new Promise(r => setTimeout(r, 0));
 for (const [i, it] of items.entries()){
   const kind = THINGS[it.thing || it.type] ? (it.thing || it.type) : 'ticket', made = (() => { const _t = performance.now(), m = THINGS[kind](it); if (R.merge !== false) m.saved = mergeStatic(m.obj); (window.__tm = window.__tm || []).push([kind, Math.round(performance.now() - _t), m.saved]); return m; })();
   const holder = new THREE.Group(), inner = made.obj; holder.add(inner);
   const bb = new THREE.Box3().setFromObject(inner), sz = bb.getSize(new THREE.Vector3());
   const k = Math.min(Math.min(2.15/sz.x, 1.9/sz.z), (BH - .45)/sz.y, 1); inner.scale.setScalar(k);
-  if (made.back === 'tag' && (it.note || it.title)){ const tag = hangTag(it.title || '', it.note || '', 60 + i); tag.scale.setScalar(.62); inner.updateMatrixWorld(true); const lb = new THREE.Box3().setFromObject(inner); holder.userData.lbb = lb; tag.rotation.set(-Math.PI/2, 0, .35); tag.position.set(Math.min(lb.max.x - .2, .5), .06 - lb.min.y, lb.max.z + .28); holder.add(tag); holder.userData.tag = tag; }
+// 純享版又不給切換：吊牌永遠看不到，就不做了（以前每樣東西都揹著一張隱形吊牌）；拿起來時的大小照舊用東西本身量
+  if (made.back === 'tag'){ inner.updateMatrixWorld(true); holder.userData.lbb = new THREE.Box3().setFromObject(inner); }
+  if (made.back === 'tag' && (it.note || it.title) && !(R.tags === false && !R.tagToggle)){ const tag = hangTag(it.title || '', it.note || '', 60 + i); tag.scale.setScalar(.62); inner.updateMatrixWorld(true); const lb = new THREE.Box3().setFromObject(inner); holder.userData.lbb = lb; tag.rotation.set(-Math.PI/2, 0, .35); tag.position.set(Math.min(lb.max.x - .2, .5), .06 - lb.min.y, lb.max.z + .28); holder.add(tag); holder.userData.tag = tag; }
   const s = slots[i + (hasLetter ? 1 : 0)];
   boxG.add(holder); const jj = jit[i + (hasLetter ? 1 : 0)]; settle(holder, s[0] + jj[0], s[1] + jj[1], jj[2]);
   holder.userData = Object.assign(holder.userData, {it, made, home:{p:holder.position.clone(), q:holder.quaternion.clone(), s:1}, k});
