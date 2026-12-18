@@ -1,0 +1,90 @@
+{
+ "to": "你",
+ "from": "我",
+ "title": "十字繡",
+ "tags": false,
+ "tag": false,
+ "letter": false,
+ "lid": {
+  "title": "十字繡"
+ },
+ "items": [
+  {
+   "thing": "built",
+   "title": "杯墊",
+   "material": "crossstitch",
+   "color": "#efe6d2",
+   "rotate": [
+    -90,
+    0,
+    0
+   ],
+   "parts": [
+    {
+     "shape": "extrude",
+     "circle": [
+      0,
+      0,
+      0.8
+     ],
+     "depth": 0.08,
+     "pattern": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><path d=\"M50 82 C 18 60, 12 38, 30 28 C 40 22, 48 28, 50 36 C 52 28, 60 22, 70 28 C 88 38, 82 60, 50 82 Z\" fill=\"#c63d37\"/><circle cx=\"36\" cy=\"40\" r=\"6\" fill=\"#f2a6a0\"/><rect x=\"47\" y=\"8\" width=\"6\" height=\"18\" fill=\"#5b8a4a\"/><ellipse cx=\"62\" cy=\"14\" rx=\"12\" ry=\"6\" fill=\"#7aa75f\"/></svg>",
+      "size": [
+       1.1,
+       1.1
+      ]
+     }
+    }
+   ],
+   "note": "花紋照 SVG 自己的顏色一格一格排針"
+  },
+  {
+   "thing": "built",
+   "title": "小旗子",
+   "material": "crossstitch",
+   "color": "#9fc3e6",
+   "parts": [
+    {
+     "shape": "extrude",
+     "outline": [
+      [
+       -0.6,
+       0.7
+      ],
+      [
+       0.6,
+       0.7
+      ],
+      [
+       0.6,
+       -0.4
+      ],
+      [
+       0,
+       -0.8
+      ],
+      [
+       -0.6,
+       -0.4
+      ]
+     ],
+     "depth": 0.08,
+     "edge": "#6d4a8c",
+     "pattern": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 120\"><polygon points=\"50,5 85,60 65,60 92,100 8,100 35,60 15,60\" fill=\"#3f7a4e\"/><rect x=\"42\" y=\"100\" width=\"16\" height=\"16\" fill=\"#7a5233\"/><circle cx=\"50\" cy=\"8\" r=\"7\" fill=\"#f2c94c\"/><circle cx=\"40\" cy=\"50\" r=\"4\" fill=\"#d9534f\"/><circle cx=\"62\" cy=\"80\" r=\"4\" fill=\"#f2f2f2\"/><circle cx=\"35\" cy=\"85\" r=\"4\" fill=\"#d9534f\"/></svg>",
+      "size": [
+       0.8,
+       0.96
+      ],
+      "at": [
+       0,
+       0
+      ]
+     }
+    }
+   ],
+   "note": "底色也一針一針繡滿，邊用線包起來"
+  }
+ ]
+}
