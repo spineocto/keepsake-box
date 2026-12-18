@@ -10,7 +10,7 @@
 
   "lid": {                    // 盒蓋上那張小卡；"lid": false 不要卡
     "title": "Merry Christmas", "subtitle": "給 你", "date": "12 · 25",
-    "color": "#2f4a3a",       // 卡紙顏色（預設跟 palette 的紙色）
+    "color": "#2f4a3a",       // 卡紙顏色（預設奶油色紙）
     "ink": "#f3e6cf",         // 大字顏色
     "accent": "#d9b26a",      // 框線和副標顏色
     "font": "hand",           // "latin" 花體英文 | "hand" 手寫（標題有中文時自動用 hand）
@@ -65,14 +65,25 @@
 | thing | 是什麼 | 專屬欄位 |
 | --- | --- | --- |
 | `ticket` | 厚卡紙票根，凸版印字、打孔撕線 | `label` 大字、`date`、`serial` |
-| `film` | 兩格捲起來的 35mm 膠片 | `film: {type: "slide" \| "negative", frames: ["snow", "lake", "stars" 或圖片網址]}` |
-| `slide` | 白框反轉片 | `photo` 圖片網址或 data:、`scene`（沒照片時的內建小畫）、`caption`、`mark`、`sign`（右下角落款，預設「— {from}」，false 不寫） |
+| `film` | 兩格捲起來的 35mm 膠片 | `film: {type: "slide" \| "negative", frames: [圖片網址或 data:, …]}` |
+| `slide` | 白框反轉片 | `photo` 圖片網址或 data:、`scene`（自己在 scripts 裡畫的場景名，見下）、`caption`、`mark`、`sign`（右下角落款，預設「— {from}」，false 不寫） |
 | `holo` | 鐳射透卡 | `frames` |
 | `critter` | 自己捏的動物，見下面 | `critter: {...}` |
-| `polaroid` | 拍立得：方形相片 + 底下手寫一行 | `photo` 網址或 data:、`scene`（沒照片時的小畫 snow/lake/stars）、`caption`、`date`、`focus:[x,y]` 照片對準哪裡、`color` 框色、`ink` |
-| `postcard` | 明信片：正面照片，背面手寫 + 郵票 + 郵戳 | `photo`、`scene`、`caption`（正面一行字）、`border`、`stamp`（小畫名或一兩個字）、`stampColor`、`date`、`to`、`sign`、`color` 紙色 |
+| `polaroid` | 拍立得：方形相片 + 底下手寫一行 | `photo` 網址或 data:、`scene`、`caption`、`date`、`focus:[x,y]` 照片對準哪裡、`color` 框色、`ink` |
+| `postcard` | 明信片：正面照片，背面手寫 + 郵票 + 郵戳 | `photo`、`scene`、`caption`（正面一行字）、`border`、`stamp`（一兩個字，或自己畫的場景名；預設 from 的第一個字）、`stampColor`、`date`、`to`、`sign`、`color` 紙色 |
 
 寫錯 `thing` 名字會變成票根，記得檢查。
+
+### 圖從哪裡來
+
+引擎不附任何現成的圖，每一張都要是你們家的。`photo`、`frames` 可以放：
+
+- 你們的照片：網址，或 `data:image/jpeg;base64,…`（照片會被寫進 HTML，送給本人沒問題，別放不想讓別人看到的）。
+- 你用畫圖工具畫的圖，存成 data:。
+- 你自己寫的 SVG：`data:image/svg+xml,` 後面接 URL 編碼過的 `<svg …>`，記得寫 `width`、`height`。
+- 用程式畫：在 `scripts` 的檔案裡寫 `FILM_SCENES.我們的海 = (g, w, h, r) => { … }`（g 是 2D 畫布，w、h 是大小，r() 是固定的亂數），然後 `"scene": "我們的海"`。
+
+什麼都沒給，那一格會是一張空白相紙，build 的時候也會提醒你。
 
 ### 範例物件（`examples/samples/`）
 
@@ -85,7 +96,7 @@
 ```jsonc
 {
   "preset": "fox",            // fox cat bunny bear dog mouse bird frog otter，只是起點
-  "material": "felt",         // felt 羊毛氈（推薦）| plush 毛絨長毛 | toy 小玩偶 | clay 黏土 | crochet 鉤針 | wood 木頭
+  "material": "felt",         // 見下面的材質表
   "materials": {"ears": "clay"},   // 個別部位換材質：body belly head snout ears paws tail wings spots
   "color": "#d9783a",         // 主色
   "belly": "#f6ead8",         // 肚子那塊；false 不要
@@ -108,6 +119,19 @@
   ]
 }
 ```
+
+材質（每一種摸起來是什麼樣子；哪一種是你們家的，從你們的回憶裡找）：
+
+| material | 摸起來 |
+| --- | --- |
+| `felt` 羊毛氈 | 一針一針戳出來的羊毛，霧霧的、有雜色纖維，邊緣微微起毛，捏起來實實的 |
+| `plush` 毛絨 | 長長軟軟的毛，一縷一縷，正面是一整片密密的絨，輪廓蓬蓬的；五官和腮紅會坐在毛上 |
+| `toy` 小玩偶 | 短短的絨布縫起來的玩偶，表面滑順，有縫線 |
+| `clay` 黏土 | 手捏的，霧面，有一點點捏痕和不平 |
+| `crochet` 鉤針 | 毛線一圈一圈鉤出來，看得到一個一個的針目 |
+| `wood` 木頭 | 刻出來再上一層薄漆，有木紋 |
+
+`plush` 的毛是很多層疊出來的，比別的材質重一些，手機上會自動減少層數。
 
 眼睛、鼻子、腮紅、斑點都會自動貼在臉和身體的表面，不會浮在外面。動物面向看的人（+z），坐著大約 2 高；`extras` 的 `shape` 有 sphere box cylinder cone capsule torus。
 

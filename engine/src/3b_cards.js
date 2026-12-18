@@ -5,7 +5,7 @@ const coverDraw = (g, im, x, y, w, h) => { const s = Math.max(w/im.width, h/im.h
 const rrectP = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
 
 // ---- 反轉片：點起來（拿在手上）背後的燈就亮，片子透出顏色；放回盒子裡暗暗的 ----
-// recipe: {type:'slide', photo:'圖片網址或 data:', scene:'snow' (沒照片時用內建小畫), caption:'A & B', label:'REVERSAL  35mm  ·  01', note:'…'}
+// recipe: {type:'slide', photo:'圖片網址或 data:', scene:'自己在 scripts 裡畫的場景名', caption:'A & B', label:'REVERSAL  35mm  ·  01', note:'…'}
 THINGS.slide = (it) => {
   const SZ = 4.2, DP = .09, WW = 2.88*1.05, WH = 1.92*1.05;
   const rr = (sh, x, y, w, h, r) => { sh.moveTo(x + r, y); sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r); sh.lineTo(x + w, y + h - r); sh.quadraticCurveTo(x + w, y + h, x + w - r, y + h); sh.lineTo(x + r, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - r); sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y); };
@@ -41,7 +41,7 @@ THINGS.slide = (it) => {
   const mount = new THREE.Mesh(mg, new THREE.MeshStandardMaterial({map:paper, roughness:.9, bumpMap:paper, bumpScale:.4})); mount.castShadow = mount.receiveShadow = true;
   // 片子：沒照片就用內建的小畫（snow/lake/stars）
   const pc = document.createElement('canvas'); pc.width = 768; pc.height = 512; const pg = pc.getContext('2d');
-  const scene0 = FILM_SCENES[it.scene] || FILM_SCENES.snow; scene0(pg, pc.width, pc.height, rnd(12));
+  const scene0 = sceneOf(it.scene); scene0(pg, pc.width, pc.height, rnd(12));
   const photo = new THREE.CanvasTexture(pc); photo.colorSpace = THREE.SRGBColorSpace;
   loadImg(it.photo, im => { coverDraw(pg, im, 0, 0, pc.width, pc.height); photo.needsUpdate = true; });
   // 雙面：翻過來看是反著的畫面（真的幻燈片就是這樣），不會變成一個空洞

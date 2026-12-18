@@ -1,32 +1,21 @@
 // ================= 小東西：每一樣回傳 {obj, h(高度), back:'self'|'tag'} =================
 const THINGS = {};
-// 膠片小場景（沒有照片的時候用）：snow 雪夜小屋、lake 湖上一條小船、stars 星空。畫成有顆粒的底片
-const FILM_SCENES = {
-  snow:(g, w, h, r) => { let gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1d2a52'); gr.addColorStop(.6, '#4b5d93'); gr.addColorStop(1, '#8b9cc8'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#eef2fb'; g.beginPath(); g.moveTo(0, h*.72); g.quadraticCurveTo(w*.35, h*.58, w*.6, h*.7); g.quadraticCurveTo(w*.85, h*.8, w, h*.66); g.lineTo(w, h); g.lineTo(0, h); g.fill();
-    g.fillStyle = '#3f2a2a'; g.fillRect(w*.52, h*.5, w*.2, h*.2); g.fillStyle = '#f4f6ff'; g.beginPath(); g.moveTo(w*.49, h*.52); g.lineTo(w*.62, h*.36); g.lineTo(w*.75, h*.52); g.fill();
-    g.fillStyle = '#ffc865'; g.shadowColor = '#ffb040'; g.shadowBlur = 18; g.fillRect(w*.58, h*.56, w*.06, h*.07); g.shadowBlur = 0;
-    g.fillStyle = '#2d4a3c'; [[.2, .7, .1], [.3, .74, .07], [.85, .7, .08]].forEach(([x, y, s2]) => { g.beginPath(); g.moveTo(w*x, h*y - h*s2*3); g.lineTo(w*x + w*s2*.7, h*y); g.lineTo(w*x - w*s2*.7, h*y); g.fill(); });
-    g.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 70; i++){ g.beginPath(); g.arc(r()*w, r()*h*.8, 1 + r()*2.2, 0, 7); g.fill(); } },
-  lake:(g, w, h, r) => { let gr = g.createLinearGradient(0, 0, 0, h*.55); gr.addColorStop(0, '#5b6aa8'); gr.addColorStop(.55, '#c99bc0'); gr.addColorStop(1, '#f2c7a6'); g.fillStyle = gr; g.fillRect(0, 0, w, h*.55);
-    g.fillStyle = '#5d5a86'; g.beginPath(); g.moveTo(0, h*.55); g.lineTo(w*.18, h*.36); g.lineTo(w*.36, h*.5); g.lineTo(w*.55, h*.33); g.lineTo(w*.8, h*.52); g.lineTo(w, h*.42); g.lineTo(w, h*.55); g.fill();
-    gr = g.createLinearGradient(0, h*.55, 0, h); gr.addColorStop(0, '#e9bfa8'); gr.addColorStop(.4, '#b78db8'); gr.addColorStop(1, '#4c5a95'); g.fillStyle = gr; g.fillRect(0, h*.55, w, h*.45);
-    g.strokeStyle = 'rgba(255,240,230,.35)'; g.lineWidth = 2; for (let i = 0; i < 26; i++){ const y = h*(.58 + r()*.4), x = r()*w; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 20 + r()*40, y); g.stroke(); }
-    const bx = w*.5, by = h*.66; g.fillStyle = '#2b2433'; g.beginPath(); g.moveTo(bx - w*.12, by); g.lineTo(bx + w*.12, by); g.lineTo(bx + w*.08, by + h*.05); g.lineTo(bx - w*.08, by + h*.05); g.fill();
-    g.fillStyle = '#7f63b8'; g.beginPath(); g.arc(bx - w*.04, by - h*.035, h*.035, 0, 7); g.fill(); g.fillStyle = '#7fa3dd'; g.beginPath(); g.arc(bx + w*.035, by - h*.03, h*.032, 0, 7); g.fill();
-    g.globalAlpha = .35; g.save(); g.translate(0, by*2 + h*.1); g.scale(1, -1); g.fillStyle = '#2b2433'; g.beginPath(); g.moveTo(bx - w*.12, by); g.lineTo(bx + w*.12, by); g.lineTo(bx + w*.08, by + h*.05); g.lineTo(bx - w*.08, by + h*.05); g.fill(); g.restore(); g.globalAlpha = 1; },
-  stars:(g, w, h, r) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0f1430'); gr.addColorStop(1, '#3b3f78'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 160; i++){ g.fillStyle = `rgba(255,${230 + r()*25|0},${200 + r()*55|0},${.4 + r()*.6})`; g.beginPath(); g.arc(r()*w, r()*h, r()*1.8 + .3, 0, 7); g.fill(); }
-    g.fillStyle = '#1a1830'; g.beginPath(); g.moveTo(0, h); g.quadraticCurveTo(w*.5, h*.7, w, h*.9); g.lineTo(w, h); g.fill(); } };
+// 畫面：引擎不附任何現成的圖。照片、畫圖工具畫的圖、自己寫的 SVG（data:image/svg+xml,…）都可以放進 photo / frames。
+// 想用程式畫，在 scripts 裡加：FILM_SCENES.我們的海 = (g, w, h, r) => { …用 2D 畫布畫… }，再寫 scene: "我們的海"。
+const FILM_SCENES = {};
+// 什麼都沒給：一張空白的相紙，提醒這裡還缺一張你們的圖
+const BLANK_SCENE = (g, w, h, r) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ece6da'); gr.addColorStop(1, '#dcd4c6'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < w*h/90; i++){ g.fillStyle = r() < .5 ? 'rgba(255,255,255,.25)' : 'rgba(120,100,80,.08)'; g.fillRect(r()*w, r()*h, 1.5, 1.5); } };
+const sceneOf = n => FILM_SCENES[n] || BLANK_SCENE;
 // 一小段 35mm 膠片：slide 反轉片（黑底、畫面亮、色很飽）或 negative 負片（橘色片基、顏色反過來）。齒孔是真的透空的
-function filmStrip(film, fw, fh){ const type = film.type === 'negative' ? 'negative' : 'slide', frames = [].concat(film.frames || ['snow', 'lake']).slice(0, 4), n = frames.length;
+function filmStrip(film, fw, fh){ const type = film.type === 'negative' ? 'negative' : 'slide', frames = [].concat(film.frames || [null, null]).slice(0, 4), n = frames.length;
   const PXu = 520, cw = Math.round(fw*PXu), ch = Math.round(fh*PXu), r = rnd(31);
   const imgH = ch*.68, imgW = imgH*1.5, gap = ch*.06, x0 = (cw - (n*imgW + (n - 1)*gap))/2, y0 = (ch - imgH)/2;
   const tex = canvasTex(cw, ch, () => {}), c = tex.image, g = c.getContext('2d');
   const paint = () => { g.clearRect(0, 0, cw, ch);
     g.fillStyle = type === 'slide' ? 'rgba(14,12,14,.96)' : 'rgba(205,120,58,.72)'; g.fillRect(0, 0, cw, ch);
     frames.forEach((f, i) => { const fx = x0 + i*(imgW + gap), fc = document.createElement('canvas'); fc.width = Math.round(imgW); fc.height = Math.round(imgH); const fg = fc.getContext('2d');
-      if (typeof f === 'string' && FILM_SCENES[f]) FILM_SCENES[f](fg, fc.width, fc.height, rnd(40 + i)); else if (f && f.img && f.img.complete) { const im = f.img, s2 = Math.max(fc.width/im.width, fc.height/im.height); fg.drawImage(im, (fc.width - im.width*s2)/2, (fc.height - im.height*s2)/2, im.width*s2, im.height*s2); } else { fg.fillStyle = '#556'; fg.fillRect(0, 0, fc.width, fc.height); }
+      if (typeof f === 'string' && FILM_SCENES[f]) FILM_SCENES[f](fg, fc.width, fc.height, rnd(40 + i)); else if (f && f.img && f.img.complete) { const im = f.img, s2 = Math.max(fc.width/im.width, fc.height/im.height); fg.drawImage(im, (fc.width - im.width*s2)/2, (fc.height - im.height*s2)/2, im.width*s2, im.height*s2); } else BLANK_SCENE(fg, fc.width, fc.height, rnd(40 + i));
       const id = fg.getImageData(0, 0, fc.width, fc.height), d = id.data;
       for (let k = 0; k < d.length; k += 4){ const gn = (r() - .5)*22; let R2 = d[k], G2 = d[k + 1], B2 = d[k + 2];
         if (type === 'negative'){ R2 = 255 - R2; G2 = 255 - G2; B2 = 255 - B2; R2 = R2*.95 + 60; G2 = G2*.7 + 40; B2 = B2*.45 + 20; }
@@ -69,7 +58,7 @@ THINGS.ticket = (it) => {
 };
 // 兩格膠片（獨立的一小段）：反轉片或負片，微微捲著；拿起來對著光，畫面會亮
 THINGS.film = (it) => {
-  const fw = 2.9, fh = .95, film = Object.assign({type:'slide', frames:['snow', 'lake']}, it.film || {}), tex = filmStrip(film, fw, fh);
+  const fw = 2.9, fh = .95, film = Object.assign({type:'slide', frames:[null, null]}, it.film || {}), tex = filmStrip(film, fw, fh);
   const g = new THREE.Group(), geo = new THREE.PlaneGeometry(fw, fh, 48, 6), pp = geo.attributes.position;
   for (let i = 0; i < pp.count; i++){ const x = pp.getX(i), y = pp.getY(i); pp.setZ(i, .16*(x/(fw/2))**2 + .05*(y/(fh/2))**2); } geo.computeVertexNormals();
   const fm = new THREE.MeshStandardMaterial({map:tex, emissiveMap:tex, emissive:'#ffffff', emissiveIntensity:.45, transparent:true, side:THREE.DoubleSide, roughness:.22, metalness:0, depthWrite:false, alphaTest:.02});

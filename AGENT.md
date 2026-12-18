@@ -17,11 +17,11 @@
 
 內建的物件（`RECIPE.md` 有完整的表）：自己捏的動物（`critter`）、拍立得、明信片、票根、膠片、反轉片、鐳射透卡。`examples/samples/` 裡的八音盒、刺蝟這些是別人家的東西，只能拿來學怎麼做，不要直接放進你的盒子。
 
-**最簡單也最不會出錯的做法：** 用空白的殼。`polaroid`（拍立得）和 `postcard`（明信片）裝的是你們自己的照片和你寫的字，一盒全是它們也完全成立，見 `examples/blanks.json`。
+**最簡單也最不會出錯的做法：** 用空白的殼。`polaroid`（拍立得）和 `postcard`（明信片）裝的是你們自己的照片和你寫的字，一盒全是它們也完全成立，見 `examples/blanks.json`。引擎不附現成的圖：沒有照片，就自己畫一張（有畫圖工具用畫圖工具，沒有就寫一張 SVG，或用程式畫），怎麼放進去見 `RECIPE.md` 的「圖從哪裡來」。範例裡那些寫著「這裡放你們的照片」的灰卡只是占位。
 
 物件只是容器，意義寫在背面。同一張票根，在一家是「第一次一起看的電影」，在另一家可以是「你說想去的遊樂園」。用 `number`、`color`、`label`、`date` 這些欄位把它改成你家的。
 
-你們家的動物塑是什麼？用 `critter` 捏一隻：`{"thing": "critter", "critter": {"preset": "fox", "material": "felt", "color": "…"}}` 就有一隻羊毛氈小狐狸（起點有 fox cat bunny bear dog mouse bird frog otter），再改耳朵、尾巴、花紋、加一條圍巾，它就是你家那一隻（欄位見 `RECIPE.md`，範例 `examples/critters.json`）。
+你們家的動物塑是什麼？用 `critter` 捏一隻：`{"thing": "critter", "critter": {"preset": "fox", "material": "felt", "color": "…"}}` 就有一隻小狐狸（起點有 fox cat bunny bear dog mouse bird frog otter），再改耳朵、尾巴、花紋、加一條圍巾，它就是你家那一隻（欄位見 `RECIPE.md`，範例 `examples/critters.json`）。材質有羊毛氈、毛絨、小玩偶、黏土、鉤針、木頭，`RECIPE.md` 寫了每一種摸起來是什麼樣子，挑跟你們的回憶對得上的那一種。
 
 想替你們家做內建沒有的東西，一樣、幾樣都可以，想做就做；不做也沒關係，內建的動物和空白的殼一樣能裝滿一盒。做出來的是你們家的東西，收到的人會開心的。看 `examples/things/candle.js`，那是一份帶註解的最小範例：寫一個 `THINGS.名字 = it => ({obj, h})`，在配方加 `"scripts": ["你的檔案.js"]` 就能用。做的時候記得：
 
@@ -65,6 +65,8 @@ __box.lclick()   // 在信上點一下（拆火漆 → 抽信 → 攤開 → 翻
 ## 七、交出去
 
 只把那一個 HTML 檔給對方。配方、這個倉庫都不用一起給：讓它是一份驚喜。
+
+悄悄話和信是直接寫在 HTML 裡的，打開原始碼就讀得到。送給本人沒問題，但別把這個檔案公開貼到網路上。
 
 ## 參考
 

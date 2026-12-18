@@ -30,6 +30,29 @@ for i, it in enumerate(r.get('items', [])):
   k = it.get('thing') or it.get('type')
   if k not in known: print(f'提醒：items[{i}]（{it.get("title") or it.get("label") or ""}）的 thing「{k}」不存在，會變成票根。可用的有：{", ".join(sorted(known))}', file=sys.stderr)
   if len(str(it.get('note', ''))) > 80: print(f'提醒：items[{i}] 的悄悄話有 {len(str(it["note"]))} 個字，背面可能放不下，長的話寫進信裡', file=sys.stderr)
+# 其他寫錯會默默換掉的名字：小畫、印章圖案、動物起點、材質；還有沒給圖的相片類
+def warn(m): print('提醒：' + m, file=sys.stderr)
+scenes = set(re.findall(r"FILM_SCENES\.(\w+)\s*=", html)) | set(re.findall(r"FILM_SCENES\[['\"]([^'\"]+)['\"]\]\s*=", html))
+sm = re.search(r'const STAMPS = \{(.{0,6000})', html, re.S); stamps = set(re.findall(r'(\w+)\s*:\s*\(', sm.group(1)[:sm.group(1).find('\n};') if '\n};' in sm.group(1) else 6000])) if sm else set()
+pm = re.search(r'const CRITTER_PRESETS = \{(.*?)\n\};', html, re.S); presets = set(re.findall(r'^\s+(\w+):\s*\{', pm.group(1), re.M)) if pm else set()
+mats = {'clay', 'toy', 'felt', 'crochet', 'wood', 'plush'} | set(re.findall(r'CRITTER_MATS\.([A-Za-z_]\w*)\s*=', html))
+img = lambda v: isinstance(v, str) and (v.startswith('data:') or '://' in v or v.startswith('/') or '.' in v[-6:])
+for sh in ((r.get('wrap') or {}).get('stamp') or {}).get('shapes') or []:
+  if isinstance(sh, str) and re.fullmatch(r'[A-Za-z]{3,}', sh) and sh not in stamps: warn(f'印章圖案「{sh}」不是內建圖案，會直接蓋成這幾個字母。內建的有：{", ".join(sorted(stamps))}')
+for i, it in enumerate(r.get('items', [])):
+  k = it.get('thing') or it.get('type'); nm = f'items[{i}]（{it.get("title") or it.get("caption") or k}）'
+  sc = it.get('scene')
+  if sc and sc not in scenes: warn(f'{nm} 的 scene「{sc}」沒有人畫過（引擎不附現成的圖），會是一張空白相紙。要嘛放 photo，要嘛在 scripts 裡寫 FILM_SCENES.{sc} = (g, w, h, r) => {{…}}')
+  if k in ('polaroid', 'postcard', 'slide') and not it.get('photo') and not sc: warn(f'{nm} 沒有圖，會是一張空白相紙。放一張你們的照片，或自己畫一張（見 RECIPE.md「圖從哪裡來」）')
+  if k == 'film':
+    fr = (it.get('film') or {}).get('frames') or []
+    if not fr or any(not (img(f) or f in scenes) for f in fr): warn(f'{nm} 的膠片有格子沒有圖，會是空白的')
+  if k == 'critter':
+    c = it.get('critter') or {}; pr = c.get('preset') or it.get('preset')
+    if pr and pr not in presets: warn(f'{nm} 的 preset「{pr}」不存在，會用熊當起點。可用的有：{", ".join(sorted(presets))}')
+    ms = [c.get('material') or it.get('material')] + list((c.get('materials') or {}).values()) + [x.get('material') for x in c.get('extras') or []]
+    for m in ms:
+      if m and m not in mats: warn(f'{nm} 的材質「{m}」不存在，會變成黏土。可用的有：{", ".join(sorted(mats))}')
 if len(r.get('items', [])) > 9: print(f'提醒：{len(r["items"])} 樣東西，盒子會很擠，建議 5～8 樣', file=sys.stderr)
 text = json.dumps(r, ensure_ascii=False) + '點一下緞帶拿一樣起來看看拖著轉，翻到背面看悄悄話點旁邊放回去To Admit One×'
 css = mb.font_css(text); css = css[0] if isinstance(css, tuple) else css

@@ -1,12 +1,12 @@
 // ================= 空白的殼：拍立得、明信片 =================
-// 不靠形狀，靠你們自己的照片和字。沒有照片就用內建小畫（scene: snow | lake | stars）。
+// 不靠形狀，靠你們自己的照片和字。沒有照片就自己畫一張（畫圖工具、SVG，或 scripts 裡的 FILM_SCENES），引擎不附現成的圖。
 // photo 可以是網址或 data:image/...；build.py 不會幫你下載，要內嵌請自己轉成 data:。
 
 // 把照片（或小畫）鋪滿一個框，照片載入後會自己重畫
 function paintPhoto(tex, draw, it, box, seed){
   const paint = (img) => { const g = tex.image.getContext('2d'), [x, y, w, h] = box; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
     if (img){ const s = Math.max(w/img.width, h/img.height), iw = img.width*s, ih = img.height*s, fx = it.focus ? it.focus[0] : .5, fy = it.focus ? it.focus[1] : .5; g.drawImage(img, x + (w - iw)*fx, y + (h - ih)*fy, iw, ih); }
-    else { g.translate(x, y); (FILM_SCENES[it.scene] || FILM_SCENES.snow)(g, w, h, rnd(seed)); g.setTransform(1, 0, 0, 1, 0, 0); }
+    else { g.translate(x, y); sceneOf(it.scene)(g, w, h, rnd(seed)); g.setTransform(1, 0, 0, 1, 0, 0); }
     draw(g); g.restore(); tex.needsUpdate = true; };
   paint(null); if (it.photo){ const im = new Image(); im.onload = () => paint(im); im.src = it.photo; } }
 
@@ -50,7 +50,7 @@ THINGS.postcard = (it) => {
     // 郵票：齒孔邊，裡面一個小圖（stamp: 字、或 snow/lake/stars）
     const sx = CW*.77, sy = CH*.09, sw = CW*.15, sh = CH*.27;
     g.fillStyle = '#fbf8f1'; g.beginPath(); g.rect(sx, sy, sw, sh); g.fill(); g.fillStyle = paper; for (let x = sx; x <= sx + sw; x += 14){ g.beginPath(); g.arc(x, sy, 5, 0, 7); g.arc(x, sy + sh, 5, 0, 7); g.fill(); } for (let y = sy; y <= sy + sh; y += 14){ g.beginPath(); g.arc(sx, y, 5, 0, 7); g.arc(sx + sw, y, 5, 0, 7); g.fill(); }
-    const st = it.stamp ?? 'stars'; g.save(); g.beginPath(); g.rect(sx + 14, sy + 14, sw - 28, sh - 28); g.clip(); g.translate(sx + 14, sy + 14);
+    const st = it.stamp ?? String(R.from || '♡').slice(0, 1); g.save(); g.beginPath(); g.rect(sx + 14, sy + 14, sw - 28, sh - 28); g.clip(); g.translate(sx + 14, sy + 14);
     if (FILM_SCENES[st]) FILM_SCENES[st](g, sw - 28, sh - 28, rnd(55)); else { g.fillStyle = it.stampColor || '#b9505a'; g.fillRect(0, 0, sw - 28, sh - 28); g.fillStyle = '#fbf3e6'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${(sh - 28)*.5}px ${FONT_HAND}`; g.fillText(String(st).slice(0, 2), (sw - 28)/2, (sh - 28)/2); }
     g.restore();
     // 郵戳：蓋歪的圓圈 + 波浪線，印泥不勻

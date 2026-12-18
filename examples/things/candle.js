@@ -9,6 +9,8 @@
 // - 不要加真的燈（PointLight 之類）。要發光用 emissive 材質
 // - 可用的小工具：mesh(geo, mat, x, y, z)、lumpy(geo, 起伏, seed) 讓形狀像手捏的、clayBump（黏土凹凸貼圖）、
 //   canvasTex(w, h, (g, w, h) => {...}) 用 2D 畫布畫貼圖、rnd(seed) 固定的亂數、kraftTex(底色, seed) 木頭/牛皮紙紋
+//   clay(顏色) 現成的霧面黏土材質、mixHex(色1, 色2, 比例) 混兩個顏色
+// - 比例：大約 2 個單位高、2 個單位寬就是一般大小；y 往上、+z 朝向看的人
 THINGS.candle = (it) => {
   const g = new THREE.Group(), wax = it.color || '#efe3cf';
   const clay = (c) => new THREE.MeshStandardMaterial({color: c, roughness: .9, bumpMap: clayBump, bumpScale: .5});
