@@ -15,20 +15,22 @@
 (() => {
   // ---- 黏土：啞光、一點點斑駁和手捏的指紋，不要塑膠光 ----
   const clayMaps = {};
+  // 畫在貼圖邊上的東西，另一邊也畫一次：貼圖一格一格鋪開時接得起來，看不到縫
+  const tile = (w, h, x, y, m, f) => { for (const dx of [0, x < m ? w : x > w - m ? -w : 0]) for (const dy of [0, y < m ? h : y > h - m ? -h : 0]) f(x + dx, y + dy); };
   function handClay(col, seed){ const key = col + seed; if (clayMaps[key]) return clayMaps[key];
     const map = canvasTex(512, 512, (g, w, h) => { const r = rnd(seed*31 + 5); g.fillStyle = col; g.fillRect(0, 0, w, h);
       // 揉進去的深淺：大塊、很淡
-      for (let i = 0; i < 70; i++){ const x = r()*w, y = r()*h, rr = 30 + r()*90, c = r() < .5 ? mixHex(col, '#ffffff', .12) : mixHex(col, '#3a2a20', .1), gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, c + '55'); gr.addColorStop(1, c + '00'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr*2, rr*2); }
+      for (let i = 0; i < 70; i++){ const rr = 30 + r()*90, c = r() < .5 ? mixHex(col, '#ffffff', .12) : mixHex(col, '#3a2a20', .1); tile(w, h, r()*w, r()*h, rr, (x, y) => { const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, c + '55'); gr.addColorStop(1, c + '00'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr*2, rr*2); }); }
       // 小雜點：黏土裡的灰塵和顏料顆粒
       for (let i = 0; i < 900; i++){ g.fillStyle = r() < .6 ? mixHex(col, '#2a1e18', .35) + '40' : mixHex(col, '#ffffff', .4) + '40'; g.fillRect(r()*w, r()*h, 1 + r()*1.5, 1 + r()*1.5); } });
     const bump = canvasTex(512, 512, (g, w, h) => { const r = rnd(seed*17 + 3); g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
       // 手指壓過的淺窩
-      for (let i = 0; i < 40; i++){ const x = r()*w, y = r()*h, rr = 14 + r()*30, gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(90,90,90,.45)'); gr.addColorStop(1, 'rgba(90,90,90,0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr*2, rr*2); }
+      for (let i = 0; i < 40; i++){ const rr = 14 + r()*30; tile(w, h, r()*w, r()*h, rr, (x, y) => { const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(90,90,90,.45)'); gr.addColorStop(1, 'rgba(90,90,90,0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr*2, rr*2); }); }
       // 指紋：一小組同心弧，很淺
-      g.lineWidth = 1.1; for (let i = 0; i < 9; i++){ const x = r()*w, y = r()*h, a = r()*Math.PI, s = .6 + r()*.6; g.save(); g.translate(x, y); g.rotate(a); g.scale(1, s);
+      g.lineWidth = 1.1; for (let i = 0; i < 9; i++){ const x = 30 + r()*(w - 60), y = 30 + r()*(h - 60), a = r()*Math.PI, s = .6 + r()*.6; g.save(); g.translate(x, y); g.rotate(a); g.scale(1, s);
         for (let k = 1; k < 9; k++){ g.strokeStyle = `rgba(${k % 2 ? 150 : 100},${k % 2 ? 150 : 100},${k % 2 ? 150 : 100},.35)`; g.beginPath(); g.arc(0, 0, k*2.6, Math.PI*(.05 + r()*.1), Math.PI*(.95 - r()*.1)); g.stroke(); } g.restore(); }
       // 工具刮過的細痕
-      for (let i = 0; i < 60; i++){ const x = r()*w, y = r()*h, l = 10 + r()*40, a = r()*Math.PI; g.strokeStyle = 'rgba(110,110,110,.3)'; g.lineWidth = .8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a)*l, y + Math.sin(a)*l); g.stroke(); } }, null, true);
+      for (let i = 0; i < 60; i++){ const l = 10 + r()*40, a = r()*Math.PI; tile(w, h, r()*w, r()*h, l, (x, y) => { g.strokeStyle = 'rgba(110,110,110,.3)'; g.lineWidth = .8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a)*l, y + Math.sin(a)*l); g.stroke(); }); } }, null, true);
     return clayMaps[key] = {map, bump}; }
   const woodMaps = {};
   const woodMap = (col, seed) => woodMaps[col] || (woodMaps[col] = canvasTex(512, 512, (x, w, h) => { const r = rnd(seed + 41); x.fillStyle = col; x.fillRect(0, 0, w, h);
