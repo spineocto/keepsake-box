@@ -30,7 +30,7 @@
     lift: R => furLen(R)*.75,
     make: (c) => new THREE.MeshStandardMaterial({color:new THREE.Color(c).multiplyScalar(root(c)), roughness:1}),
     dress: (mesh, parent, c, feats = [], others = [], dyes = []) => { const geo = mesh.geometry; geo.computeBoundingSphere(); if (!geo.attributes.normal) geo.computeVertexNormals();
-      const ws = new THREE.Vector3(); mesh.getWorldScale(ws); const R = geo.boundingSphere.radius*Math.max(ws.x, ws.y, ws.z);
+      const ws = new THREE.Vector3(); mesh.getWorldScale(ws); const R = mesh.userData.furR || geo.boundingSphere.radius*Math.max(ws.x, ws.y, ws.z);
       // 部位越大毛越長：身體 ~.15、頭 ~.09、腳和嘴 ~.035
       const len = furLen(R), am = (R < .3 ? small(lum(c)) : R < .55 ? mid(lum(c)) : big(lum(c))).clone();
       const rep = Math.max(1, Math.round(2*R/.72*1.1));

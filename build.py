@@ -53,6 +53,15 @@ for i, it in enumerate(r.get('items', [])):
     ms = [c.get('material') or it.get('material')] + list((c.get('materials') or {}).values()) + [x.get('material') for x in c.get('extras') or []]
     for m in ms:
       if m and m not in mats: warn(f'{nm} 的材質「{m}」不存在，會變成黏土。可用的有：{", ".join(sorted(mats))}')
+  if k == 'built':
+    shapes = {'sphere', 'box', 'capsule', 'cylinder', 'cone', 'torus', 'lathe', 'extrude'}
+    ps = it.get('parts') or []
+    if not ps: warn(f'{nm} 沒有 parts，會是空的')
+    for j, p in enumerate(ps):
+      if p.get('shape') and p['shape'] not in shapes: warn(f'{nm} 的 parts[{j}] 形狀「{p["shape"]}」不存在，會變成球。可用的有：{", ".join(sorted(shapes))}')
+      m = p.get('material') or it.get('material')
+      if m and m not in ('clay', 'wood', 'felt', 'plush', 'toy'): warn(f'{nm} 的 parts[{j}] 材質「{m}」積木還不能穿，會變成黏土。可用的有：clay, felt, plush, toy, wood')
+      if 'on' in p and not (isinstance(p['on'], int) and 0 <= p['on'] < j): warn(f'{nm} 的 parts[{j}] 的 on 要寫在它前面的零件編號（0～{j-1}）')
 if len(r.get('items', [])) > 9: print(f'提醒：{len(r["items"])} 樣東西，盒子會很擠，建議 5～8 樣', file=sys.stderr)
 text = json.dumps(r, ensure_ascii=False) + '點一下緞帶拿一樣起來看看拖著轉，翻到背面看悄悄話點旁邊放回去To Admit One×'
 css = mb.font_css(text); css = css[0] if isinstance(css, tuple) else css
