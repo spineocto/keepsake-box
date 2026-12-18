@@ -60,7 +60,12 @@ for i, it in enumerate(r.get('items', [])):
     for j, p in enumerate(ps):
       if p.get('shape') and p['shape'] not in shapes: warn(f'{nm} 的 parts[{j}] 形狀「{p["shape"]}」不存在，會變成球。可用的有：{", ".join(sorted(shapes))}')
       m = p.get('material') or it.get('material')
-      if m and m not in ('clay', 'wood', 'felt', 'plush', 'toy'): warn(f'{nm} 的 parts[{j}] 材質「{m}」積木還不能穿，會變成黏土。可用的有：clay, felt, plush, toy, wood')
+      if m and m not in ('clay', 'wood', 'felt', 'plush', 'toy', 'knit'): warn(f'{nm} 的 parts[{j}] 材質「{m}」積木還不能穿，會變成黏土。可用的有：clay, felt, knit, plush, toy, wood')
+      pt = p.get('pattern')
+      if pt:
+        if not pt.get('svg'): warn(f'{nm} 的 parts[{j}] 有 pattern 但沒有 svg')
+        if m == 'plush': warn(f'{nm} 的 parts[{j}] 毛絨還不能放花紋，會被忽略')
+        if p.get('shape', 'sphere') not in ('lathe', 'sphere', 'extrude'): warn(f'{nm} 的 parts[{j}] 花紋只能放在 lathe、sphere、extrude 上')
       if 'on' in p and not (isinstance(p['on'], int) and 0 <= p['on'] < j): warn(f'{nm} 的 parts[{j}] 的 on 要寫在它前面的零件編號（0～{j-1}）')
 if len(r.get('items', [])) > 9: print(f'提醒：{len(r["items"])} 樣東西，盒子會很擠，建議 5～8 樣', file=sys.stderr)
 text = json.dumps(r, ensure_ascii=False) + '點一下緞帶拿一樣起來看看拖著轉，翻到背面看悄悄話點旁邊放回去To Admit One×'

@@ -88,14 +88,102 @@
       keys.forEach(k => { const A = g.attributes[k], it = A.itemSize, arr = []; for (let i = 0; i < P.count; i += 3) if (inside[i/3] === want) for (let j = 0; j < 3*it; j++) arr.push(A.array[i*it + j]); out.setAttribute(k, new THREE.BufferAttribute(new Float32Array(arr), it)); }); return out; };
     const inG = pick(true); m.geometry = pick(false); const im = new THREE.Mesh(inG, m.material); im.position.copy(m.position); im.quaternion.copy(m.quaternion); im.scale.copy(m.scale); im.castShadow = im.receiveShadow = true; return im; }
   // 拼：parts → 一個 group（自己寫 JS 的物件也能叫：const {obj, h} = buildParts(parts, {material, color})）
+  // ---- 花紋：agent 自己畫一張 SVG，引擎照材質的做法把它「做進去」，不是貼紙 ----
+  // 零件上寫 pattern: {svg:"<svg…>", ink:"#f6efe2", band:[y0, y1], repeat:5}
+  //   轉一圈（lathe）和球（sphere）：band 是從哪個高度到哪個高度圍一圈，repeat 是一圈重複幾次
+  //   壓剪影（extrude）：at:[x, y] 中心、size:[寬, 高]，畫在正面（不寫就放在中間）
+  // 羊毛氈＝戳進去的（邊緣纖維交錯）、黏土＝釉下彩（滲一點、微微凸起）、針織＝照織圖排針（圖要畫粗一點，細線會被吃掉）、
+  // 木頭＝燒出來的、小玩偶＝繡上去的。毛絨還不支援花紋（之後走染毛）。
+  const mixC = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
+  const lightOf = c => { const h = {}; new THREE.Color(c).getHSL(h); return h.l; };
+  const fcols = c => [mixC(c, '#ffffff', .14), mixC(c, '#1a1410', .12), mixC(c, '#1a1410', .22), mixC(c, '#ffffff', .26), mixC(c, '#f6f3ee', lightOf(c) > .7 ? 1 : .55), mixC(c, '#ffffff', .05)];
+  function fiber(g, x, y, l, a, col, alpha, lw){ g.strokeStyle = col; g.globalAlpha = alpha; g.lineWidth = lw; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a + 1)*l*.5, y + Math.sin(a + 1)*l*.5, x + Math.cos(a)*l, y + Math.sin(a)*l); g.stroke(); }
+  // 羊毛氈的雜色（同羊毛氈材質的配方），左右接得起來
+  function heather(g, w, h, base, seed, k){ const r = rnd(seed), cs = fcols(base), wrapX = (x, m, f) => { f(x); if (x < m) f(x + w); if (x > w - m) f(x - w); }; g.globalAlpha = 1; g.fillStyle = base; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 300*k; i++){ const x0 = r()*w, y = r()*h, rr = 20 + r()*60, c = cs[r()*4 | 0]; wrapX(x0, rr, x => { const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, c + '66'); gr.addColorStop(1, c + '00'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr*2, rr*2); }); }
+    for (let i = 0; i < 14000*k; i++){ const x0 = r()*w, y = r()*h, l = 6 + r()*22, a = r()*Math.PI*2, c = cs[r() < .08 ? 4 : r()*6 | 0], al = .25 + r()*.45, lw = .6 + r()*1.1; wrapX(x0, 30, x => fiber(g, x, y, l, a, c, al, lw)); } g.globalAlpha = 1; }
+  // 每個零件自己的一張展開圖：u 繞一圈、v 沿著側面（壓剪影就是正面平鋪），量出它在盒子裡有多大
+  function atlasOf(p, geo){ const P = geo.attributes.position, uv = geo.attributes.uv;
+    if (p.shape === 'lathe'){ const prof = (p.profile || [[0, 0], [.4, 0], [.4, .6], [0, .6]]).map(([r, y]) => [Math.max(0, r), y]), n = prof.length, cum = [0];
+      for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(prof[i][0] - prof[i - 1][0], prof[i][1] - prof[i - 1][1])); const T = cum[n - 1] || 1;
+      for (let i = 0; i < uv.count; i++) uv.setY(i, cum[i % n]/T);
+      const maxR = Math.max(...prof.map(q => q[0]));
+      // 高度 y 在最外面那一面的位置（杯子外壁，不是內壁）
+      const ys = prof.map(q => q[1]), yMin = Math.min(...ys), yMax = Math.max(...ys);
+      const vAt = y => { y = Math.max(yMin + 1e-4, Math.min(yMax - 1e-4, y)); let best = null; for (let i = 1; i < n; i++){ const [r0, y0] = prof[i - 1], [r1, y1] = prof[i]; if ((y - y0)*(y - y1) > 0 || y0 === y1) continue; const t = (y - y0)/(y1 - y0), r = r0 + (r1 - r0)*t; if (!best || r > best.r) best = {r, v:(cum[i - 1] + (cum[i] - cum[i - 1])*t)/T}; } return best ? best.v : y/T; };
+      return {Wu:2*Math.PI*maxR, Hu:T, band:(y0, y1) => [1 - vAt(y1), vAt(y1) - vAt(y0)], wrap:true}; }
+    if (!p.shape || p.shape === 'sphere'){ const s = p.size || [.5, .5, .5], ry = s[1] ?? s[0], rx = Math.max(s[0], s[2] ?? s[0]), v = y => Math.acos(Math.max(-1, Math.min(1, y/ry)))/Math.PI;
+      return {Wu:2*Math.PI*rx, Hu:Math.PI*ry, band:(y0, y1) => [v(y1), v(y0) - v(y1)], wrap:true}; }
+    if (p.shape === 'extrude'){ geo.computeBoundingBox(); const b = geo.boundingBox, w = b.max.x - b.min.x || 1, h = b.max.y - b.min.y || 1;
+      for (let i = 0; i < P.count; i++) uv.setXY(i, (P.getX(i) - b.min.x)/w, (P.getY(i) - b.min.y)/h);
+      return {Wu:w, Hu:h, rect:(at, size) => { const sz = size || [w*.7, h*.7], c = at || [(b.min.x + b.max.x)/2, (b.min.y + b.max.y)/2]; return [(c[0] - sz[0]/2 - b.min.x)/w, (b.max.y - c[1] - sz[1]/2)/h, sz[0]/w, sz[1]/h]; }}; }
+    return null; }
+  const ST = .05, RW = .042;
+  function knitPaint(c, bump, mask, base, ink, Wu, Hu){ const W = c.width, H = c.height, g = c.getContext('2d'), bg = bump.getContext('2d'), COLS = Math.max(6, Math.round(Wu/ST)), ROWS = Math.max(4, Math.round(Hu/RW)), cw = W/COLS, ch = H/ROWS, r = rnd(5);
+    // 每一針看它那一格被圖蓋住多少，過半就換顏色（像照著織圖排針）
+    const md = mask ? (() => { const s = document.createElement('canvas'); s.width = COLS; s.height = ROWS; const sg = s.getContext('2d'); sg.imageSmoothingQuality = 'high'; sg.drawImage(mask, 0, 0, COLS, ROWS); return sg.getImageData(0, 0, COLS, ROWS).data; })() : null;
+    const S = C => new THREE.Color(C).convertLinearToSRGB(), Bs = S(base), Is = S(ink || base), lit = (C, l) => `rgb(${Math.min(255, C.r*255*l) | 0},${Math.min(255, C.g*255*l) | 0},${Math.min(255, C.b*255*l) | 0})`;
+    g.fillStyle = lit(Bs, .55); g.fillRect(0, 0, W, H); bg.fillStyle = '#262626'; bg.fillRect(0, 0, W, H);
+    for (let row = -1; row <= ROWS; row++) for (let col = 0; col < COLS; col++){ const x0 = col*cw, y0 = row*ch, rr = Math.max(0, Math.min(ROWS - 1, row)), on = md && md[(rr*COLS + col)*4 + 3] > 105, C = on ? Is : Bs, l = 1 + (r() - .5)*.08;
+      for (const sd of [-1, 1]){ const cx = x0 + cw*(.5 + sd*.21), cy = y0 + ch*.5;
+        const gr = g.createRadialGradient(cx - sd*1.5, cy - 3, 1, cx, cy, ch*.7); gr.addColorStop(0, lit(C, 1.18*l)); gr.addColorStop(.65, lit(C, l)); gr.addColorStop(1, lit(C, .73)); g.fillStyle = gr; g.beginPath(); g.ellipse(cx, cy, cw*.27, ch*.7, sd*.42, 0, 7); g.fill();
+        const gb = bg.createRadialGradient(cx - sd*1.5, cy - 3, 1, cx, cy, ch*.7); gb.addColorStop(0, '#f0f0f0'); gb.addColorStop(.7, '#8a8a8a'); gb.addColorStop(1, '#4a4a4a'); bg.fillStyle = gb; bg.beginPath(); bg.ellipse(cx, cy, cw*.27, ch*.7, sd*.42, 0, 7); bg.fill(); } } }
+  // 顏料／燒痕／繡線：照遮罩一個像素一個像素混進去（kind 決定顏色怎麼混、凸還是凹）
+  function blendInk(c, b, mask, ink, k){ const W = c.width, H = c.height, g = c.getContext('2d'), soft = document.createElement('canvas'); soft.width = W; soft.height = H; const sg = soft.getContext('2d'); sg.filter = `blur(${k.blur}px)`; sg.drawImage(mask, 0, 0);
+    const A = sg.getImageData(0, 0, W, H).data, M = g.getImageData(0, 0, W, H), m = M.data, I = new THREE.Color(ink).convertLinearToSRGB(), r = rnd(9), bg = b && b.getContext('2d'), Bm = bg && bg.getImageData(0, 0, W, H), bb = Bm && Bm.data; let tone = 1;
+    for (let p = 0; p < W*H; p++){ const a = A[p*4 + 3]/255; if (!a) continue; if ((p & 63) === 0) tone = .94 + r()*.1; const q = a*k.amt;
+      if (k.burn){ m[p*4] *= 1 - q*.62; m[p*4 + 1] *= 1 - q*.68; m[p*4 + 2] *= 1 - q*.72; }
+      else { m[p*4] += (Math.min(255, I.r*255*tone) - m[p*4])*q; m[p*4 + 1] += (Math.min(255, I.g*255*tone) - m[p*4 + 1])*q; m[p*4 + 2] += (Math.min(255, I.b*255*tone) - m[p*4 + 2])*q; }
+      if (bb) bb[p*4] = bb[p*4 + 1] = bb[p*4 + 2] = bb[p*4] + (k.height - bb[p*4])*a*.6; }
+    g.putImageData(M, 0, 0); if (bg) bg.putImageData(Bm, 0, 0); }
+  function feltInk(c, mask, base, ink){ const W = c.width, H = c.height, g = c.getContext('2d'), p = document.createElement('canvas'); p.width = W; p.height = H; const pg = p.getContext('2d');
+    heather(pg, W, H, ink, 1301, W*H/(1024*512)*1.2); pg.globalCompositeOperation = 'destination-in'; pg.drawImage(mask, 0, 0); g.drawImage(p, 0, 0);
+    // 邊緣：兩種顏色的纖維互相跨過去，像戳針戳進去的
+    const md = mask.getContext('2d').getImageData(0, 0, W, H).data, r = rnd(77), cb = fcols(base), ci = fcols(ink), at = (x, y) => md[((y | 0)*W + (x | 0))*4 + 3] > 100;
+    for (let i = 0; i < W*H/90; i++){ const x = 4 + r()*(W - 8), y = 4 + r()*(H - 8), a = r()*Math.PI*2, l = 6 + r()*14, x2 = x + Math.cos(a)*l*.7, y2 = y + Math.sin(a)*l*.7; if (x2 < 0 || y2 < 0 || x2 >= W || y2 >= H) continue;
+      const A = at(x, y); if (A === at(x2, y2)) continue; fiber(g, x, y, l, a, A ? ci[r()*5 | 0] : cb[r()*5 | 0], .45 + r()*.4, .7 + r()*.9); } g.globalAlpha = 1; }
+  const mkTex = (c, data) => { const t = new THREE.CanvasTexture(c); t.colorSpace = data ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
+  const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  // 一個零件專屬的衣服：底先畫好，SVG 載進來以後再把圖案做進去
+  function wearAtlas(name, col, seed, A, pat){ const W = Math.min(2048, Math.max(256, Math.round(A.Wu*420))), H = Math.min(2048, Math.max(128, Math.round(W*A.Hu/A.Wu))), c = canvas(W, H), ink = (pat && pat.ink) || '#f6efe2';
+    let w, bump = null;
+    if (name === 'felt'){ heather(c.getContext('2d'), W, H, col, 1201 + seed, W*H/(1024*512)*1.8); const mat = CRITTER_MATS.felt.make(col, seed); mat.map = mkTex(c); const bm = mat.bumpMap.clone(); bm.repeat.set(A.Wu/3.2, A.Hu/1.6); bm.needsUpdate = true; mat.bumpMap = bm;
+      w = {mat, dress:(m, p) => { const before = p.children.length; CRITTER_MATS.felt.dress(m, p, col); p.children.slice(before).forEach(s => { if (s.material && s.material.alphaMap) s.material.map = mat.map; }); }}; }
+    else if (name === 'knit'){ bump = canvas(W, H); knitPaint(c, bump, null, col, ink, A.Wu, A.Hu);
+      w = {mat:new THREE.MeshPhysicalMaterial({map:mkTex(c), bumpMap:mkTex(bump, true), bumpScale:3, roughness:.95, sheen:1, sheenRoughness:.55, sheenColor:new THREE.Color(col).lerp(new THREE.Color('#ffffff'), .5)})}; }
+    else { const base = wear(name, col, seed); if (!base.mat.map || name === 'plush'){ return base; }
+      // 底：材質原本那一小塊貼圖，按真實大小鋪滿這張展開圖
+      const u = Array.isArray(base.uv) ? base.uv : [2, 2], tileOn = (cv, img) => { const g = cv.getContext('2d'), sx = W/A.Wu*u[0]/img.width, sy = H/A.Hu*u[1]/img.height; g.save(); g.scale(sx, sy); g.fillStyle = g.createPattern(img, 'repeat'); g.fillRect(0, 0, W/sx + 2, H/sy + 2); g.restore(); };
+      tileOn(c, base.mat.map.image);
+      const mat = base.mat.clone(); mat.map = mkTex(c);
+      if (base.mat.bumpMap && base.mat.bumpMap.image && base.mat.bumpMap.image.getContext){ bump = canvas(W, H); tileOn(bump, base.mat.bumpMap.image); mat.bumpMap = mkTex(bump, true); }
+      else if (mat.bumpMap){ mat.bumpMap = mat.bumpMap.clone(); mat.bumpMap.repeat.set(A.Wu/2, A.Hu/2); mat.bumpMap.needsUpdate = true; }
+      w = {mat, dress:base.dress}; }
+    w.atlas = true; w.name = name; w.mat.userData.critMat = name; w.mat.userData.critCol = col;
+    if (pat && pat.svg && name !== 'plush'){ const im = new Image(); im.onload = () => { const mask = canvas(W, H), mg = mask.getContext('2d');
+        if (A.wrap){ const [t, h] = A.band(...(pat.band || [0, 1e9]).map(Number)), n = Math.max(1, pat.repeat || 1), tw = W/n; for (let k = 0; k < n; k++) mg.drawImage(im, k*tw, t*H, tw, h*H); }
+        else { const [x, y, ww, hh] = A.rect(pat.at, pat.size); mg.drawImage(im, x*W, y*H, ww*W, hh*H); }
+        if (name === 'felt') feltInk(c, mask, col, ink);
+        else if (name === 'knit') knitPaint(c, bump, mask, col, ink, A.Wu, A.Hu);
+        else blendInk(c, bump, mask, ink, name === 'wood' ? {burn:true, amt:.9, blur:1, height:90} : name === 'toy' ? {amt:.97, blur:.6, height:190} : {amt:.94, blur:1.4, height:175});
+        w.mat.map.needsUpdate = true; if (bump && w.mat.bumpMap && w.mat.bumpMap.image === bump) w.mat.bumpMap.needsUpdate = true; };
+      im.src = /^\s*</.test(pat.svg) ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pat.svg) : pat.svg; }
+    return w; }
+  // 針織沒有花紋也能穿：一塊一塊鋪的針目
+  WEARS.knit = (c) => { const cv = canvas(512, 512), b = canvas(512, 512); knitPaint(cv, b, null, c, c, 512/420*2.4, 512/420*2.4); return {mat:new THREE.MeshPhysicalMaterial({map:mkTex(cv), bumpMap:mkTex(b, true), bumpScale:3, roughness:.95, sheen:1, sheenRoughness:.55, sheenColor:new THREE.Color(c).lerp(new THREE.Color('#ffffff'), .5)}), uv:[2.92, 2.92]}; };
   window.buildParts = (parts, o = {}) => {
     const g = new THREE.Group(), base = o.material || 'clay', col = o.color || '#c9a27a', list = [], Y = new THREE.Vector3(0, 1, 0), ray = new THREE.Raycaster();
     const all = []; (parts || []).forEach((p, i) => { all.push(Object.assign({_i:i}, p)); if (p.mirror === 'x' || p.mirror === true){ const q = Object.assign({}, p, {_i:i, _mirror:true}); if (q.at) q.at = [-q.at[0], q.at[1], q.at[2]]; if (q.rotate) q.rotate = [q.rotate[0], -q.rotate[1], -q.rotate[2]]; all.push(q); } });
     const byIndex = {};
-    all.forEach((p, k) => { const W = wear(p.material || base, p.color || col, (o.seed || 7) + p._i); let geo = partGeo(p);
+    all.forEach((p, k) => { const mn = p.material || base, pc = p.color || col, sd = (o.seed || 7) + p._i; let geo = partGeo(p), W = null;
+      // 有花紋（或穿針織）的轉一圈／球／壓剪影：用自己的展開圖，圖案才圍得成一圈、針目才排得整齊
+      const A = (p.pattern || mn === 'knit') && mn !== 'plush' ? atlasOf(p, geo) : null;
+      if (A) W = wearAtlas(mn, pc, sd, A, p.pattern);
+      if (!W) W = wear(mn, pc, sd);
       if (p.on !== undefined && byIndex[p.on]){ geo.computeBoundingBox(); geo.translate(0, -geo.boundingBox.min.y, 0); }
       const R = (geo.computeBoundingSphere(), geo.boundingSphere.radius);
-      geo = boxUV(geo, typeof W.uv === 'function' ? W.uv(R) : W.uv); if (W.tube) geo.type = 'TubeGeometry';
+      if (A && W.atlas) geo = geo.index ? geo.toNonIndexed() : geo;
+      else geo = boxUV(geo, typeof W.uv === 'function' ? W.uv(R) : W.uv); if (W.tube) geo.type = 'TubeGeometry';
       const m = mesh(geo, W.mat); m.userData.wear = W; m.userData.shape = p.shape;
       // 扁的東西（鑰匙、餅乾）毛要按厚度算，不然會長成一把刷子
       { geo.computeBoundingBox(); const e = geo.boundingBox.getSize(new THREE.Vector3()), thin = Math.min(e.x, e.y, e.z); if (thin*2.5 < R*2) m.userData.furR = Math.max(thin*1.25, .2); }
