@@ -237,7 +237,7 @@
     // 格子置中；邊上的半格也繡（包邊會蓋住線頭），不然邊緣會露出一階一階的布
     const ox = bb.min.x + ((bb.max.x - bb.min.x) % P)/2, oy = bb.min.y + ((bb.max.y - bb.min.y) % P)/2, cells = [];
     for (let y = oy - P/2; y < bb.max.y + P; y += P) for (let x = ox - P/2; x < bb.max.x + P; x += P){
-      const inE = inPoly(ext, x, y), dE = near(ext, x, y); if (!(inE ? true : dE < P*.3)) continue;
+      const inE = inPoly(ext, x, y), dE = near(ext, x, y); if (!(inE ? true : dE < P*.12)) continue;
       if (holes.some(h => inPoly(h, x, y) || near(h, x, y) < P*.08)) continue; cells.push([x, y]); }
     const SL = P*Math.SQRT2*.95, SR = P*.3, sg = new THREE.CapsuleGeometry(SR, SL - 2*SR, 6, 10); sg.scale(1, 1, .55); sg.rotateZ(Math.PI/2);
     const tm = new THREE.MeshPhysicalMaterial({map:threadTex(), roughness:.42, sheen:1, sheenColor:'#ffffff', sheenRoughness:.35, bumpMap:threadTex(), bumpScale:1.2});
@@ -249,7 +249,7 @@
     const edgeR = zf + SR*1.7, tubeOf = pts => { const c = new THREE.CatmullRomCurve3(pts.map(q => new THREE.Vector3(q.x, q.y, 0)), true, 'catmullrom', .1), L = c.getLength(), et = edgeTex(p.edge || mixC(col, '#3a2440', .45)).clone(); et.repeat.set(Math.round(L/.06), 1); et.needsUpdate = true;
       const tg = new THREE.TubeGeometry(c, Math.max(64, Math.round(L/.02)), edgeR, 14, true); tg.scale(1, 1, 1); const tmsh = new THREE.Mesh(tg, new THREE.MeshPhysicalMaterial({map:et, bumpMap:et, bumpScale:1.5, roughness:.5, sheen:1, sheenColor:mixC(p.edge || col, '#ffffff', .6), sheenRoughness:.4})); tmsh.castShadow = true; m.add(tmsh); };
     const off = (pts, k) => { const out = []; const n = pts.length; for (let i = 0; i < n; i++){ const a = pts[(i - 1 + n) % n], b = pts[(i + 1) % n], t = new THREE.Vector2(b.x - a.x, b.y - a.y).normalize(); out.push(new THREE.Vector2(pts[i].x + t.y*k, pts[i].y - t.x*k)); } return out; };
-    const cw = THREE.ShapeUtils.isClockWise(ext); tubeOf(off(ext, (cw ? -1 : 1)*(bs*.2 + edgeR*.25))); holes.forEach(h => { const hc = THREE.ShapeUtils.isClockWise(h); tubeOf(off(h, (hc ? -1 : 1)*(bs*.2 + edgeR*.25))); });
+    const cw = THREE.ShapeUtils.isClockWise(ext); tubeOf(off(ext, (cw ? -1 : 1)*(bs*.2 + edgeR*.1))); holes.forEach(h => { const hc = THREE.ShapeUtils.isClockWise(h); tubeOf(off(h, (hc ? -1 : 1)*(bs*.2 + edgeR*.25))); });
     // 花紋：SVG 自己的顏色，一格一格看蓋住多少，過半就用那個顏色的線
     const pat = p.pattern; if (pat && pat.svg){ const img = new Image(); img.onload = () => { const w = bb.max.x - bb.min.x, h = bb.max.y - bb.min.y, cols = Math.round(w/P), rows = Math.round(h/P), c2 = document.createElement('canvas'); c2.width = cols; c2.height = rows; const g = c2.getContext('2d');
         const sz = pat.size || [w*.7, h*.7], ct = pat.at || [(bb.min.x + bb.max.x)/2, (bb.min.y + bb.max.y)/2]; g.drawImage(img, (ct[0] - sz[0]/2 - bb.min.x)/P, (bb.max.y - ct[1] - sz[1]/2)/P, sz[0]/P, sz[1]/P); const D = g.getImageData(0, 0, cols, rows).data;
@@ -262,7 +262,10 @@
     const g = new THREE.Group(), base = o.material || 'clay', col = o.color || '#c9a27a', list = [], Y = new THREE.Vector3(0, 1, 0), ray = new THREE.Raycaster();
     const all = []; (parts || []).forEach((p, i) => { all.push(Object.assign({_i:i}, p)); if (p.mirror === 'x' || p.mirror === true){ const q = Object.assign({}, p, {_i:i, _mirror:true}); if (q.at) q.at = [-q.at[0], q.at[1], q.at[2]]; if (q.rotate) q.rotate = [q.rotate[0], -q.rotate[1], -q.rotate[2]]; all.push(q); } });
     const byIndex = {};
-    all.forEach((p, k) => { const mn = p.material || base, pc = p.color || col, sd = (o.seed || 7) + p._i; let geo = partGeo(p), W = null;
+    all.forEach((p, k) => { const mn = p.material || base, pc = p.color || col, sd = (o.seed || 7) + p._i;
+      // 十字繡是布：再厚也只當一片薄薄的布加毛氈底（厚的看起來莫名其妙）
+      if (mn === 'crossstitch' && p.shape === 'extrude') p = Object.assign({}, p, {depth:Math.min(p.depth || .03, .03), lump:p.lump ?? .002});
+      let geo = partGeo(p), W = null;
       // 有花紋（或穿針織）的轉一圈／球／壓剪影：用自己的展開圖，圖案才圍得成一圈、針目才排得整齊
       const A = (p.pattern || mn === 'knit') && mn !== 'plush' && mn !== 'crossstitch' ? atlasOf(p, geo) : null;
       if (A) W = wearAtlas(mn, pc, sd, A, p.pattern);
