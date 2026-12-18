@@ -70,7 +70,10 @@
   WEARS.ceramic = (c, s) => ({mat:bisqueOn(new THREE.MeshPhysicalMaterial({map:glazeTex(c, s), bumpMap:glazeBump, bumpScale:.35, roughness:.5, clearcoat:.35, clearcoatRoughness:.45, metalness:0, envMap:softEnv(), envMapIntensity:.5})), uv:[2.4, 2.4], dip:true});
   // 浸釉：底下一圈不上釉（頂點顏色把釉色推成土色），交界上面釉積得厚一點、深一點
   function dipGlaze(m, W, H, dip){ const g = m.geometry, P = g.attributes.position, a1 = new Float32Array(P.count), v = new THREE.Vector3(), sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a)/(b - a))); return t*t*(3 - 2*t); };
-    for (let i = 0; i < P.count; i++){ v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); const a = Math.atan2(v.z, v.x), line = H*(dip + .025*Math.sin(3*a + 1) + .012*Math.sin(7*a + 2)); a1[i] = dip > 0 ? sm(line - .006, line + .006, v.y) : 1; }
+    const N = g.attributes.normal, n = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(m.matrixWorld), c0 = new THREE.Vector3(); new THREE.Box3().setFromObject(m).getCenter(c0);
+    // 裡面（朝著中軸、朝上的杯底內面）是倒釉進去上滿的；只有外壁和底下會露土
+    for (let i = 0; i < P.count; i++){ v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); const a = Math.atan2(v.z - c0.z, v.x - c0.x), line = H*(dip + .025*Math.sin(3*a + 1) + .012*Math.sin(7*a + 2));
+      const dl = Math.hypot(v.x - c0.x, v.z - c0.z) || 1, outward = (n.x*(v.x - c0.x) + n.z*(v.z - c0.z))/dl > .35 || n.y < -.3; a1[i] = dip > 0 && outward ? sm(line - .006, line + .006, v.y) : 1; }
     g.setAttribute('glz', new THREE.BufferAttribute(a1, 1)); }
   const cache = {};
   // wear('felt', '#c9a27a') → {mat, dress(mesh, parent, others), uv, outside}；同色同材質共用一個材質，省效能
@@ -88,6 +91,10 @@
   // 預設把點連成圓順的曲線（花瓶、碗）；"smooth": false 就照直線連（有稜有角的東西）
   const latheProf = p => { let src = (p.profile || [[0, 0], [.4, 0], [.4, .6], [0, .6]]).map(([r, y]) => [Math.max(0, r), y]);
     if (p.smooth !== false && src.length > 2){ const c = new THREE.CatmullRomCurve3(src.map(([r, y]) => new THREE.Vector3(r, y, 0)), false, 'centripetal'), L = c.getLength(); src = c.getSpacedPoints(Math.max(8, Math.ceil(L/.03))).map(v => [Math.max(0, v.x), v.y]); }
+    // 壁厚 wall：只畫外面那條線，內壁和口自己長出來（杯子、花瓶、碗才看得進去）
+    if (p.wall){ const w = p.wall, y0 = Math.min(...src.map(q => q[1])), top = src[src.length - 1], inner = [];
+      for (let i = src.length - 1; i >= 0; i--){ const [r, y] = src[i]; if (y < y0 + w) break; inner.push([Math.max(0, r - w), y]); }
+      src = src.concat([[Math.max(0, top[0] - w*.5), top[1] + w*.35]], inner, [[0, y0 + w]]); }
     const out = [src[0]];
     for (let i = 1; i < src.length; i++){ const [r0, y0] = src[i - 1], [r1, y1] = src[i], n = Math.max(1, Math.ceil(Math.hypot(r1 - r0, y1 - y0)/.03)); for (let k = 1; k <= n; k++) out.push([r0 + (r1 - r0)*k/n, y0 + (y1 - y0)*k/n]); } return out; };
   function shapeOf(p){ const sh = new THREE.Shape();
