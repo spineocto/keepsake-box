@@ -66,7 +66,7 @@ for i, it in enumerate(r.get('items', [])):
         if not pt.get('svg'): warn(f'{nm} 的 parts[{j}] 有 pattern 但沒有 svg')
         if m == 'plush': warn(f'{nm} 的 parts[{j}] 毛絨還不能放花紋，會被忽略')
         if p.get('shape', 'sphere') not in ('lathe', 'sphere', 'extrude'): warn(f'{nm} 的 parts[{j}] 花紋只能放在 lathe、sphere、extrude 上')
-      if 'pin' in p and (p.get('shape') != 'extrude' or p['pin'] not in ('safety', 'lock')): warn(f'{nm} 的 parts[{j}] 的 pin 只能寫 "safety" 或 "lock"，而且只能給 extrude')
+      if p.get('pin') and p.get('shape') != 'extrude': warn(f'{nm} 的 parts[{j}] 的 pin 只能給 extrude（扁的東西）')
       if 'on' in p and not (isinstance(p['on'], int) and 0 <= p['on'] < j): warn(f'{nm} 的 parts[{j}] 的 on 要寫在它前面的零件編號（0～{j-1}）')
 if len(r.get('items', [])) > 9: print(f'提醒：{len(r["items"])} 樣東西，盒子會很擠，建議 5～8 樣', file=sys.stderr)
 text = json.dumps(r, ensure_ascii=False) + '點一下緞帶拿一樣起來看看拖著轉，翻到背面看悄悄話點旁邊放回去To Admit One×'
