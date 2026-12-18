@@ -182,8 +182,9 @@
 - `mirror: "x"`：另一邊再放一個（耳朵、眼睛）
 - `material`、`color`：這一塊自己的材質和顏色
 - `pattern`：花紋，見下面
+- `pin`：只給 extrude（扁的東西）用，背面加一根金屬別針，變成胸針、徽章。`"safety"` 是 🧷 那種安全別針（一頭彈簧圈、一頭蓋帽），`"lock"` 是會轉的安全鎖扣（一頭鉸鏈、一頭帶轉鎖的鉤）。別針自己會照東西的大小縮放、放在背面偏上
 
-整件東西可以 `rotate`（例如 `[-90, 0, 0]` 讓壓出來的剪影平躺）。範例：`examples/blocks.json`（可頌、馬克杯、鑰匙、雪人）、`examples/ceramic.json`（杯、碗、盤、花瓶）、`examples/satin.json`（書籤、布章）。
+整件東西可以 `rotate`（例如 `[-90, 0, 0]` 讓壓出來的剪影平躺）。範例：`examples/blocks.json`（可頌、馬克杯、鑰匙、雪人）、`examples/ceramic.json`（杯、碗、盤、花瓶）、`examples/satin.json`（書籤、布章）、`examples/pins.json`（背面有別針的布章和陶瓷胸針）。
 
 ### 材質（積木和動物都能穿）
 

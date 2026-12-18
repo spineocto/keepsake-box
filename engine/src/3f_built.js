@@ -153,8 +153,10 @@
     if (!p.shape || p.shape === 'sphere'){ const s = p.size || [.5, .5, .5], ry = s[1] ?? s[0], rx = Math.max(s[0], s[2] ?? s[0]), v = y => Math.acos(Math.max(-1, Math.min(1, y/ry)))/Math.PI;
       return {Wu:2*Math.PI*rx, Hu:Math.PI*ry, band:(y0, y1) => [v(y1), v(y0) - v(y1)], wrap:true}; }
     if (p.shape === 'extrude'){ geo.computeBoundingBox(); const b = geo.boundingBox, w = b.max.x - b.min.x || 1, h = b.max.y - b.min.y || 1;
-      for (let i = 0; i < P.count; i++) uv.setXY(i, (P.getX(i) - b.min.x)/w, (P.getY(i) - b.min.y)/h);
-      return {Wu:w, Hu:h, rect:(at, size) => { const sz = size || [w*.7, h*.7], c = at || [(b.min.x + b.max.x)/2, (b.min.y + b.max.y)/2]; return [(c[0] - sz[0]/2 - b.min.x)/w, (b.max.y - c[1] - sz[1]/2)/h, sz[0]/w, sz[1]/h]; }}; }
+      // 花只畫在正面：圖集最下面留一條空白，背面和側邊都貼到那條上（別針那面才是素的）
+      const N = geo.getAttribute('normal'), F = .94;
+      for (let i = 0; i < P.count; i++){ const u = (P.getX(i) - b.min.x)/w; if (N && N.getZ(i) < .3) uv.setXY(i, u, .03); else uv.setXY(i, u, 1 - F + F*(P.getY(i) - b.min.y)/h); }
+      return {Wu:w, Hu:h/F, rect:(at, size) => { const sz = size || [w*.7, h*.7], c = at || [(b.min.x + b.max.x)/2, (b.min.y + b.max.y)/2]; return [(c[0] - sz[0]/2 - b.min.x)/w, F*(b.max.y - c[1] - sz[1]/2)/h, sz[0]/w, F*sz[1]/h]; }}; }
     return null; }
   const ST = .05, RW = .042;
   function knitPaint(c, bump, mask, base, ink, Wu, Hu){ const W = c.width, H = c.height, g = c.getContext('2d'), bg = bump.getContext('2d'), COLS = Math.max(6, Math.round(Wu/ST)), ROWS = Math.max(4, Math.round(Hu/RW)), cw = W/COLS, ch = H/ROWS, r = rnd(5);
@@ -306,6 +308,32 @@
               for (let k = 0; k < n; k++){ const b = k === n - 1 ? t : t0 + L*(k + 1 - (k < n - 1 ? stag*.5 : 0))/n; const c = base.clone().offsetHSL(0, 0, (r() - .5)*.05); thread(nx*oo + dx*a, ny*oo + dy*a, nx*oo + dx*b, ny*oo + dy*b, c, z0); a = b; } } } } });
       flush(); };
     img.src = /^\s*</.test(pat.svg) ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pat.svg) : pat.svg; }
+  // ---- 別針（設計：魚魚的徽章實驗室）：扁東西背後加一根別針，零件寫 "pin": "safety"（🧷 安全別針）或 "lock"（安全鎖扣，會轉的滾輪鎖） ----
+  const steel = new THREE.MeshStandardMaterial({color:'#d3d0ca', roughness:.35, metalness:.45});
+  const M3 = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; return m; };
+  const wire = (pts, r = .011) => M3(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length*8, r, 8, false), steel);
+  // 🧷：兩根平行的鋼絲，一頭繞一圈彈簧，一頭收進沖壓對折的小針帽；下面那根用兩個小鐵片壓在背上
+  function safetyPin(g, z){ const L = .42, yb = .06, yt = .14, cy = (yb + yt)/2, cr = (yt - yb)/2, zz = z - .03, V = (x, y, d = 0) => new THREE.Vector3(x, y, zz + d);
+    const pts = [V(L + .02, yb)]; for (let x = L - .1; x > -L; x -= .1) pts.push(V(x, yb));
+    for (let i = 0; i <= 48; i++){ const a = -Math.PI/2 - i/48*Math.PI*2*1.5; pts.push(V(-L + Math.cos(a)*cr, cy + Math.sin(a)*cr, -i*.0004)); }
+    for (let x = -L + .1; x <= L - .02; x += .1) pts.push(V(x, yt - (x + L)/(2*L)*.025, -.02)); pts.push(V(L + .02, yt - .025, -.02)); g.add(wire(pts, .011));
+    { const w = .075, h = (yt - yb) + .07, rr = .025, sh = new THREE.Shape(); sh.moveTo(-w/2 + rr, -h/2); sh.lineTo(w/2 - rr, -h/2); sh.quadraticCurveTo(w/2, -h/2, w/2, -h/2 + rr); sh.lineTo(w/2, h/2 - rr); sh.quadraticCurveTo(w/2, h/2, w/2 - rr, h/2); sh.lineTo(-w/2 + rr, h/2); sh.quadraticCurveTo(-w/2, h/2, -w/2, h/2 - rr); sh.lineTo(-w/2, -h/2 + rr); sh.quadraticCurveTo(-w/2, -h/2, -w/2 + rr, -h/2);
+      const cg = new THREE.ExtrudeGeometry(sh, {depth:.022, bevelEnabled:true, bevelThickness:.012, bevelSize:.01, bevelSegments:4, curveSegments:8}); { const p = cg.attributes.position; for (let i = 0; i < p.count; i++){ const yy = p.getY(i)/(h/2); p.setZ(i, p.getZ(i) + .018*(1 - yy*yy)); } cg.computeVertexNormals(); }
+      const cap = M3(cg, steel); cap.position.copy(V(L + .005, cy, -.045)); g.add(cap); const fold = M3(new THREE.CylinderGeometry(.013, .013, h - .01, 12), steel); fold.position.copy(V(L + w/2 + .003, cy, -.022)); g.add(fold); }
+    [-.15, .15].forEach(x => { const t = M3(new THREE.BoxGeometry(.06, .05, .015), steel); t.position.copy(V(x, yb, .012)); g.add(t); }); }
+  // 安全鎖扣：針從小鉸鏈伸出去，卡進 C 形鉤，鉤外套一個會轉的小鎖，旁邊一個扳手
+  function lockPin(g, z){ const L = .42, y = .1, zz = z - .05, metal = steel, ds = metal.clone(); ds.side = THREE.DoubleSide;
+    const hinge = M3(new THREE.BoxGeometry(.07, .08, .06), metal); hinge.position.set(-L, y, z - .03); g.add(hinge);
+    const hp = M3(new THREE.CylinderGeometry(.012, .012, .09, 10), metal); hp.position.set(-L, y, zz); g.add(hp);
+    const needle = M3(new THREE.CylinderGeometry(.009, .009, 2*L + .06, 10), steel); needle.rotation.z = Math.PI/2; needle.position.set(.03, y, zz); g.add(needle);
+    const tip = M3(new THREE.ConeGeometry(.009, .04, 8), steel); tip.rotation.z = -Math.PI/2; tip.position.set(L + .08, y, zz); g.add(tip);
+    const post = M3(new THREE.BoxGeometry(.06, .05, .03), metal); post.position.set(L, y, z - .015); g.add(post);
+    const hook = M3(new THREE.CylinderGeometry(.03, .03, .07, 20, 1, true, Math.PI*.15, Math.PI*1.45), ds); hook.rotation.z = Math.PI/2; hook.position.set(L, y, zz); g.add(hook);
+    const lock = M3(new THREE.CylinderGeometry(.042, .042, .045, 20, 1, true, Math.PI*.9, Math.PI*1.3), ds); lock.rotation.z = Math.PI/2; lock.position.set(L, y, zz); g.add(lock);
+    const lever = M3(new THREE.BoxGeometry(.02, .02, .06), metal); lever.position.set(L, y + .05, zz - .03); lever.rotation.x = .5; g.add(lever); }
+  // 放在背面偏上；別針長度跟著東西的寬度走
+  function addPin(m, kind){ const g = m.geometry; g.computeBoundingBox(); const b = g.boundingBox, w = b.max.x - b.min.x, h = b.max.y - b.min.y, s = Math.max(.35, Math.min(1.6, w*.62/.9)), grp = new THREE.Group();
+    (kind === 'lock' ? lockPin : safetyPin)(grp, 0); grp.scale.setScalar(s); grp.position.set((b.min.x + b.max.x)/2, (b.min.y + b.max.y)/2 + h*.12 - .1*s, b.min.z); m.add(grp); }
   window.buildParts = (parts, o = {}) => {
     const g = new THREE.Group(), base = o.material || 'clay', col = o.color || '#c9a27a', list = [], Y = new THREE.Vector3(0, 1, 0), ray = new THREE.Raycaster();
     const all = []; (parts || []).forEach((p, i) => { all.push(Object.assign({_i:i}, p)); if (p.mirror === 'x' || p.mirror === true){ const q = Object.assign({}, p, {_i:i, _mirror:true}); if (q.at) q.at = [-q.at[0], q.at[1], q.at[2]]; if (q.rotate) q.rotate = [q.rotate[0], -q.rotate[1], -q.rotate[2]]; all.push(q); } });
@@ -329,6 +357,7 @@
       const m = mesh(geo, W.mat); m.userData.wear = W; m.userData.shape = p.shape; m.userData.part = p;
       if (mn === 'crossstitch' && p.shape === 'extrude') crossStitch(m, p, pc);
       if (mn === 'satin' && p.shape === 'extrude') satinStitch(m, p, pc);
+      if (p.pin && p.shape === 'extrude') addPin(m, p.pin);
       // 扁的東西（鑰匙、餅乾）毛要按厚度算，不然會長成一把刷子
       { geo.computeBoundingBox(); const e = geo.boundingBox.getSize(new THREE.Vector3()), thin = Math.min(e.x, e.y, e.z); if (thin*2.5 < R*2) m.userData.furR = Math.max(thin*1.25, .2); }
       const tgt = p.on !== undefined ? byIndex[p.on] : null;
