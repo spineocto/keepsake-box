@@ -10,6 +10,8 @@
 // - 可用的小工具：mesh(geo, mat, x, y, z)、lumpy(geo, 起伏, seed) 讓形狀像手捏的、clayBump（黏土凹凸貼圖）、
 //   canvasTex(w, h, (g, w, h) => {...}) 用 2D 畫布畫貼圖、rnd(seed) 固定的亂數、kraftTex(底色, seed) 木頭/牛皮紙紋
 //   clay(顏色) 現成的霧面黏土材質、mixHex(色1, 色2, 比例) 混兩個顏色
+//   wear(材質名, 顏色) → {mat, dress(網格, 父物件, 同材質的網格們)}：穿上羊毛氈、毛絨、小玩偶、黏土、針織、木頭；有 dress 的放好位置之後再叫它（長毛殼）；
+//   幾何先用 boxUV(geo, w.uv) 鋪好貼圖。buildParts(parts, {material, color}) → {obj, h}：直接用 RECIPE.md 的積木先拼一個底
 // - 比例：大約 2 個單位高、2 個單位寬就是一般大小；y 往上、+z 朝向看的人
 THINGS.candle = (it) => {
   const g = new THREE.Group(), wax = it.color || '#efe3cf';
