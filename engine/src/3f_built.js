@@ -330,6 +330,51 @@
     return pin; }
   // 橫在背面正中間，長度跟著東西的寬度走（她的徽章上大約是寬度的 57%）
   function addPin(m){ const g = m.geometry; g.computeBoundingBox(); const b = g.boundingBox, w = b.max.x - b.min.x, pin = barPin(); if (!silver.envMap){ silver.envMap = softEnv(); silver.envMapIntensity = .85; silver.needsUpdate = true; } pin.scale.setScalar(w*.57/2); pin.position.set((b.min.x + b.max.x)/2, (b.min.y + b.max.y)/2, b.min.z); m.add(pin); }
+  // ---- 旋鈕：任何一件衣服都可以再擰三下，湊出我們沒有的材質 ----
+  // gloss 亮霧：0 完全吃光（粉筆、素坯），1 亮得像上了一層透明漆；不寫就是衣服自己的樣子
+  // glow 透光：0 不透，1 光會鑽進去再從邊上透出來（蠟、果凍、玉、肥皂）
+  // fuzz 毛量：只管羊毛氈、毛絨、小玩偶的毛長和密度，.5 是原本的樣子，0 剃光，1 加長（別的衣服沒有毛，寫了不理）
+  const KN = ['gloss', 'glow', 'fuzz'], tuned = {};
+  function knobsOf(p, o){ const k = {}; KN.forEach(n => { const v = p[n] ?? o[n]; if (typeof v === 'number') k[n] = Math.max(0, Math.min(1, v)); }); return k; }
+  function tune(mat, k, col){ if (k.gloss === undefined && k.glow === undefined) return mat; const key = mat.uuid + JSON.stringify(k); if (tuned[key]) return tuned[key];
+    let m = mat.clone(); m.onBeforeCompile = mat.onBeforeCompile; m.customProgramCacheKey = mat.customProgramCacheKey; m.userData = Object.assign({}, mat.userData);
+    if (k.gloss !== undefined && m.isMeshStandardMaterial){ const g = k.gloss;
+      if (g > .45 && !m.isMeshPhysicalMaterial){ const pm = new THREE.MeshPhysicalMaterial(); THREE.MeshStandardMaterial.prototype.copy.call(pm, m); pm.defines = {STANDARD:'', PHYSICAL:''}; pm.onBeforeCompile = m.onBeforeCompile; pm.customProgramCacheKey = m.customProgramCacheKey; pm.userData = m.userData; m = pm; }
+      m.roughness = 1 - .88*g; if (m.isMeshPhysicalMaterial){ m.clearcoat = Math.max(0, (g - .45)*1.6); m.clearcoatRoughness = .5 - .42*g; }
+      if (!m.envMap){ m.envMap = softEnv(); } m.envMapIntensity = .15 + .85*g; if (m.bumpMap) m.bumpScale *= 1 - .6*g; }
+    if (k.glow && m.bumpMap) m.bumpScale *= 1 - .55*k.glow;
+    if (k.glow !== undefined && k.glow > 0){ const t = k.glow.toFixed(3), prev = m.onBeforeCompile, pk = m.customProgramCacheKey;
+      // 透光：背光的那面不會全黑（光從另一邊鑽過來），邊緣薄的地方亮起來，顏色更飽和一點
+      // 光照包過明暗交界線（wrap），交界附近透出一圈更飽和的暖色，像光在裡面走了一段；邊緣薄的地方再亮一點；表面的凹凸也被光填平一點
+      m.onBeforeCompile = (sh, r) => { if (prev) prev.call(m, sh, r);
+        const lp = THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;',
+          `float rawNL = dot( geometryNormal, directLight.direction ); float wNL = clamp( ( rawNL + ${(k.glow*.9).toFixed(3)} ) / ${(1 + k.glow*.9).toFixed(3)}, 0.0, 1.0 );
+           vec3 irradiance = wNL * directLight.color;
+           float band = clamp( 1.0 - abs( rawNL - 0.05 ) * 2.2, 0.0, 1.0 ) * ${t};
+           reflectedLight.directDiffuse += band * 0.9 * directLight.color * ( material.diffuseColor * material.diffuseColor * 1.8 + vec3(0.04, 0.0, 0.0) );`);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', lp)
+          .replace('#include <opaque_fragment>', `{ float gw = ${t}; vec3 vd = normalize(vViewPosition); float rim = pow(1.0 - clamp(abs(dot(normal, vd)), 0.0, 1.0), 2.5);
+          vec3 deep = diffuseColor.rgb*diffuseColor.rgb*1.15; float lum = dot(outgoingLight, vec3(0.3, 0.59, 0.11)); outgoingLight = mix(outgoingLight, max(outgoingLight, deep*(0.35 + lum)), gw*0.7); outgoingLight += diffuseColor.rgb*diffuseColor.rgb*gw*(0.04 + 0.45*rim); }
+#include <opaque_fragment>`); };
+      m.customProgramCacheKey = () => (pk ? pk.call(m) : '') + 'glow' + t; }
+    m.needsUpdate = true; return tuned[key] = m; }
+  // 球的兩極：沿著一圈貼的貼圖到頂上會全部擠成一點（看起來像頂上捏了一個尖、或一圈放射紋）。
+  // 黏土、木頭、陶瓷穿在球上時，改成從三個方向投影、按表面朝向柔柔地混在一起，沒有極點也沒有接縫
+  const tri = {};
+  function triplanar(mat, rep){ const key = mat.uuid + rep; if (tri[key]) return tri[key]; const m = mat.clone(), prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey, S = (1/rep).toFixed(4);
+    m.userData = Object.assign({}, mat.userData);
+    m.onBeforeCompile = (sh, r) => { if (prev) prev.call(m, sh, r);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTP; varying vec3 vTN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTP = position; vTN = normal;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTP; varying vec3 vTN;')
+        .replace('#include <map_fragment>', `vec3 tw = pow(abs(normalize(vTN)), vec3(4.0)); tw /= (tw.x + tw.y + tw.z);
+        vec4 tpc = texture2D(map, vTP.zy*${S})*tw.x + texture2D(map, vTP.xz*${S} + 0.37)*tw.y + texture2D(map, vTP.xy*${S} + 0.71)*tw.z; diffuseColor *= tpc;`); };
+    m.customProgramCacheKey = () => (pk ? pk.call(m) : '') + 'tri' + S; m.needsUpdate = true; return tri[key] = m; }
+  // 毛量：把衣服長出來的那幾層毛（跟本體一樣的形狀、往外推）推遠或拉近，毛束多一點或少一點
+  function fuzzAfter(m, kids, f){ const s = Math.pow(f*2, 1.6), base = m.geometry.attributes.position;
+    kids.forEach(c => { if (c.isInstancedMesh){ c.count = Math.min(c.count, Math.round(c.count*f*2)); if (!c.count) c.visible = false; return; }
+      const P = c.geometry && c.geometry.attributes.position; if (!P || !c.material || !c.material.alphaMap) return; if (s < .04){ c.visible = false; return; }
+      if (P.count !== base.count) return; for (let i = 0; i < P.count; i++) P.setXYZ(i, base.getX(i) + (P.getX(i) - base.getX(i))*s, base.getY(i) + (P.getY(i) - base.getY(i))*s, base.getZ(i) + (P.getZ(i) - base.getZ(i))*s);
+      P.needsUpdate = true; c.geometry.computeBoundingSphere(); }); }
   window.buildParts = (parts, o = {}) => {
     const g = new THREE.Group(), base = o.material || 'clay', col = o.color || '#c9a27a', list = [], Y = new THREE.Vector3(0, 1, 0), ray = new THREE.Raycaster();
     const all = []; (parts || []).forEach((p, i) => { all.push(Object.assign({_i:i}, p)); if (p.mirror === 'x' || p.mirror === true){ const q = Object.assign({}, p, {_i:i, _mirror:true}); if (q.at) q.at = [-q.at[0], q.at[1], q.at[2]]; if (q.rotate) q.rotate = [q.rotate[0], -q.rotate[1], -q.rotate[2]]; all.push(q); } });
@@ -350,7 +395,7 @@
         // 轉一圈和球：貼圖沿著一圈鋪，一圈剛好整數格，接得起來，也不會有盒子投影的接縫
         const A2 = atlasOf(p, geo), uv = geo.attributes.uv, nu = Math.max(1, Math.round(A2.Wu/W.uv[0])), nv = A2.Hu/W.uv[1]; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i)*nu, uv.getY(i)*nv); }
       else geo = boxUV(geo, typeof W.uv === 'function' ? W.uv(R) : W.uv); if (W.tube) geo.type = 'TubeGeometry';
-      const m = mesh(geo, W.mat); m.userData.wear = W; m.userData.shape = p.shape; m.userData.part = p;
+      const kn = knobsOf(p, o); let mt = tune(W.mat, kn, pc); if ((!p.shape || p.shape === 'sphere' || p.shape === 'lathe') && !A && ['clay', 'wood', 'ceramic'].includes(mn) && mt.map) mt = triplanar(mt, W.uv[0]); const m = mesh(geo, mt); m.userData.wear = W; m.userData.knobs = kn; m.userData.shape = p.shape; m.userData.part = p;
       if (mn === 'crossstitch' && p.shape === 'extrude') crossStitch(m, p, pc);
       if (mn === 'satin' && p.shape === 'extrude') satinStitch(m, p, pc);
       if (p.pin && p.shape === 'extrude') addPin(m);
@@ -369,11 +414,11 @@
     if (o.rotate) g.rotation.set(...o.rotate.map(D));
     const out = new THREE.Group(); out.add(g); g.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(g); g.position.y = -bb.min.y; out.updateMatrixWorld(true);
     // 陶瓷：浸釉的線
-    const Ht = bb.max.y - bb.min.y; list.forEach(m => { const W = m.userData.wear; if (W.dip){ const pi = m.userData.part || {}; dipGlaze(m, W, Ht, pi.dip ?? o.dip ?? .09); } });
+    const Ht = bb.max.y - bb.min.y; list.forEach(m => { const W = m.userData.wear; if (W.dip){ const pi = m.userData.part || {}; dipGlaze(m, W, Ht, pi.dip ?? o.dip ?? (m.userData.shape === 'lathe' ? .09 : 0)); } });
     // 毛絨不長在封起來的地方（杯子、碗、瓶子的內面）：先把那些面切出去，只穿底色
     list.slice().forEach(m => { if (m.userData.wear.outside && m.userData.shape === 'lathe'){ const im = splitInside(m, [m]); if (im) m.parent.add(im); } });
     const dressed = list.filter(m => m.userData.wear.dress);
-    dressed.forEach(m => m.userData.wear.dress(m, m.parent, dressed));
+    dressed.forEach(m => { const before = m.parent.children.length; m.userData.wear.dress(m, m.parent, dressed); const f = m.userData.knobs.fuzz; if (f !== undefined && Math.abs(f - .5) > .01) fuzzAfter(m, m.parent.children.slice(before).concat(m.children), f); });
     return {obj:out, h:bb.max.y - bb.min.y}; };
-  THINGS.built = it => { const r = buildParts(it.parts, {material:it.material, color:it.color, rotate:it.rotate, seed:it.seed, dip:it.dip}); return {obj:r.obj, h:r.h, back:'tag'}; };
+  THINGS.built = it => { const r = buildParts(it.parts, {material:it.material, color:it.color, rotate:it.rotate, seed:it.seed, dip:it.dip, gloss:it.gloss, glow:it.glow, fuzz:it.fuzz}); return {obj:r.obj, h:r.h, back:'tag'}; };
 })();
