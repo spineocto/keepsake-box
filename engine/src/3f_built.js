@@ -258,16 +258,64 @@
           for (const L of [0, 1]){ C.copy(pc).offsetHSL(0, 0, jit[i*2 + L]); im.setColorAt(i*2 + L, C); } });
         im.instanceColor.needsUpdate = true; };
       img.src = /^\s*</.test(pat.svg) ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pat.svg) : pat.svg; } }
+  // ---- 緞面繡（設計：魚魚的緞面繡書籤）：亞麻布上，用一根根平行的絲線把每一塊顏色鋪滿；線的方向橫過那一塊比較窄的方向（真的緞面繡就是這樣），
+  // 太長的線拆成錯開的幾段；絲線有光澤；邊上一圈手縫的平針。花紋照 SVG 自己的顏色（可以多色），每一塊顏色自己決定線的方向。
+  // 只能穿在 extrude 上，永遠是薄薄一片布。零件可寫 run（邊上平針的顏色，false 不要）
+  let _silk = null; const linenMaps = {};
+  const silkTex = () => _silk || (_silk = canvasTex(32, 128, (g, w, h) => { g.fillStyle = '#e0e0e0'; g.fillRect(0, 0, w, h); for (let k = -4; k < 12; k++){ g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, k*12); g.lineTo(w, k*12 + 20); g.stroke(); g.strokeStyle = 'rgba(110,110,110,.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, k*12 + 6); g.lineTo(w, k*12 + 26); g.stroke(); } }));
+  const linenTex = c => linenMaps[c] || (linenMaps[c] = canvasTex(512, 512, (g, w, h) => { const r = rnd(11); g.fillStyle = c; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 4){ g.fillStyle = `rgba(${r() < .5 ? '255,255,255' : '0,0,0'},${.035 + r()*.06})`; g.fillRect(0, y, w, 2); }
+    for (let x = 0; x < w; x += 4){ g.fillStyle = `rgba(${r() < .5 ? '255,255,255' : '0,0,0'},${.03 + r()*.05})`; g.fillRect(x, 0, 2, h); }
+    for (let i = 0; i < 1200; i++){ g.fillStyle = r() < .5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.08)'; g.fillRect(r()*w, r()*h, 2 + r()*8, 1.5); } }));
+  WEARS.satin = (c) => ({mat:new THREE.MeshStandardMaterial({map:linenTex(c), roughness:.95, bumpMap:clayBump, bumpScale:.4}), uv:[.75, .75]});
+  function satinStitch(m, p, col){ const sh = shapeOf(p), d = p.depth || .03, zf = d/2 + d*.35, TR = .0105, SP = TR*1.8, r = rnd(41), segs = [];
+    const thread = (ax, ay, bx, by, c, z0, dome = .006) => { const L = Math.hypot(bx - ax, by - ay); if (L < .004) return; const k = Math.max(2, Math.ceil(L/.06)); let px = ax, py = ay, pz = z0 - .004;
+      for (let j = 1; j <= k; j++){ const s = j/k, x = ax + (bx - ax)*s, y = ay + (by - ay)*s, z = z0 + dome*Math.sin(Math.PI*s) - (j === k ? .004 : 0); segs.push([px, py, pz, x, y, z, c]); px = x; py = y; pz = z; } };
+    const flush = () => { if (!segs.length) return; const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(TR, TR, 1, 7, 1, false), new THREE.MeshPhysicalMaterial({map:silkTex(), roughness:.3, sheen:1, sheenColor:'#fff6e0', sheenRoughness:.25, clearcoat:.25, clearcoatRoughness:.4}), segs.length); im.castShadow = im.receiveShadow = true;
+      const M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), a = new THREE.Vector3(), b = new THREE.Vector3(), dd = new THREE.Vector3(), mid = new THREE.Vector3(), sc = new THREE.Vector3();
+      segs.forEach((s, i) => { a.set(s[0], s[1], s[2]); b.set(s[3], s[4], s[5]); dd.subVectors(b, a); const L = dd.length(); dd.normalize(); q.setFromUnitVectors(up, dd); mid.addVectors(a, b).multiplyScalar(.5); sc.set(1, L + TR*.5, 1); M.compose(mid, q, sc); im.setMatrixAt(i, M); im.setColorAt(i, s[6]); });
+      m.add(im); segs.length = 0; };
+    // 邊上一圈平針
+    const ext = sh.getPoints(48); if (ext.length > 1 && ext[0].distanceTo(ext[ext.length - 1]) < 1e-6) ext.pop();
+    if (p.run !== false){ const cw = THREE.ShapeUtils.isClockWise(ext), n = ext.length, ins = .07, path = ext.map((q, i) => { const a = ext[(i - 1 + n) % n], b = ext[(i + 1) % n], t = new THREE.Vector2(b.x - a.x, b.y - a.y).normalize(), k = cw ? ins : -ins; return new THREE.Vector2(q.x + t.y*k, q.y - t.x*k); });
+      const rc = p.run || '#cfc6b4', run = .07, gap = .045; let acc = gap/2; for (let i = 0; i < n; i++){ const A = path[i], B = path[(i + 1) % n], L = A.distanceTo(B); let s0 = acc; while (s0 + run <= L){ thread(A.x + (B.x - A.x)*s0/L, A.y + (B.y - A.y)*s0/L, A.x + (B.x - A.x)*(s0 + run)/L, A.y + (B.y - A.y)*(s0 + run)/L, new THREE.Color(rc).offsetHSL(0, 0, (r() - .5)*.05), zf + TR*.45, .004); s0 += run + gap; } acc = Math.max(0, s0 - L); } }
+    flush();
+    const pat = p.pattern; if (!(pat && pat.svg)) return;
+    const img = new Image(); img.onload = () => { const bb = new THREE.Box2().setFromPoints(ext), w = bb.max.x - bb.min.x, h = bb.max.y - bb.min.y, px = SP/2, cols = Math.ceil(w/px), rows = Math.ceil(h/px), cv = document.createElement('canvas'); cv.width = cols; cv.height = rows; const g = cv.getContext('2d');
+      const sz = pat.size || [w*.7, h*.7], ct = pat.at || [(bb.min.x + bb.max.x)/2, (bb.min.y + bb.max.y)/2]; g.drawImage(img, (ct[0] - sz[0]/2 - bb.min.x)/px, (bb.max.y - ct[1] - sz[1]/2)/px, sz[0]/px, sz[1]/px); const D = g.getImageData(0, 0, cols, rows).data;
+      // 顏色歸成幾種主要的（反鋸齒的邊色併回最近的那一種）
+      const hist = new Map(); for (let i = 0; i < cols*rows; i++){ if (D[i*4 + 3] < 128) continue; const k = (D[i*4] >> 3) << 10 | (D[i*4 + 1] >> 3) << 5 | (D[i*4 + 2] >> 3); hist.set(k, (hist.get(k) || 0) + 1); }
+      const tot = [...hist.values()].reduce((a, b) => a + b, 0), pal = [...hist.entries()].filter(([k, n]) => n > tot*.006).map(([k]) => [(k >> 10 & 31)*8 + 4, (k >> 5 & 31)*8 + 4, (k & 31)*8 + 4]);
+      const lab = new Int32Array(cols*rows).fill(-1); for (let i = 0; i < cols*rows; i++){ if (D[i*4 + 3] < 128) continue; let best = 0, bd = 1e9; pal.forEach((c, j) => { const e = (c[0] - D[i*4])**2 + (c[1] - D[i*4 + 1])**2 + (c[2] - D[i*4 + 2])**2; if (e < bd){ bd = e; best = j; } }); lab[i] = best; }
+      // 連在一起的同色一塊一塊分開
+      const comp = new Int32Array(cols*rows).fill(-1), regions = []; for (let i = 0; i < cols*rows; i++){ if (lab[i] < 0 || comp[i] >= 0) continue; const id = regions.length, st = [i], pix = []; comp[i] = id;
+        while (st.length){ const k = st.pop(), x = k % cols, y = (k/cols) | 0; pix.push(k); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= cols || Y >= rows) continue; const q = Y*cols + X; if (comp[q] < 0 && lab[q] === lab[i]){ comp[q] = id; st.push(q); } } }
+        regions.push({c:pal[lab[i]], pix}); }
+      const toX = i => bb.min.x + (i + .5)*px, toY = j => bb.max.y - (j + .5)*px, at = (x, y) => { const i = Math.floor((x - bb.min.x)/px), j = Math.floor((bb.max.y - y)/px); return i < 0 || j < 0 || i >= cols || j >= rows ? -1 : comp[j*cols + i]; };
+      regions.forEach((R, id) => { if (R.pix.length < 3) return; let mx = 0, my = 0; for (const k of R.pix){ mx += toX(k % cols); my += toY((k/cols) | 0); } mx /= R.pix.length; my /= R.pix.length;
+        let sxx = 0, syy = 0, sxy = 0; for (const k of R.pix){ const x = toX(k % cols) - mx, y = toY((k/cols) | 0) - my; sxx += x*x; syy += y*y; sxy += x*y; }
+        // 長的方向；線橫過去（垂直長軸），像真的緞面繡
+        const along = .5*Math.atan2(2*sxy, sxx - syy), ang = along + Math.PI/2 + (r() - .5)*.15, dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx;
+        let lo = 1e9, hi = -1e9, tl = 1e9, th = -1e9; for (const k of R.pix){ const x = toX(k % cols), y = toY((k/cols) | 0), o = x*nx + y*ny, t = x*dx + y*dy; lo = Math.min(lo, o); hi = Math.max(hi, o); tl = Math.min(tl, t); th = Math.max(th, t); }
+        const base = new THREE.Color().setRGB(R.c[0]/255, R.c[1]/255, R.c[2]/255, THREE.SRGBColorSpace), z0 = zf + TR*.45 + Math.min(id*.0004, .01), maxL = .32;
+        let row = 0; for (let o = lo + SP*.5; o < hi; o += SP, row++){ const oo = o + (r() - .5)*SP*.06; let inRun = false, t0 = 0;
+          for (let t = tl - px; t <= th + px; t += px*.5){ const inside = at(nx*oo + dx*t, ny*oo + dy*t) === id;
+            if (inside && !inRun){ inRun = true; t0 = t; } else if (!inside && inRun){ inRun = false;
+              // 太長就拆成錯開的幾段（長短針），不然一根線會鬆鬆垮垮
+              const L = t - t0, n = Math.max(1, Math.ceil(L/maxL)), stag = (row % 2)*.5; let a = t0;
+              for (let k = 0; k < n; k++){ const b = k === n - 1 ? t : t0 + L*(k + 1 - (k < n - 1 ? stag*.5 : 0))/n; const c = base.clone().offsetHSL(0, 0, (r() - .5)*.05); thread(nx*oo + dx*a, ny*oo + dy*a, nx*oo + dx*b, ny*oo + dy*b, c, z0); a = b; } } } } });
+      flush(); };
+    img.src = /^\s*</.test(pat.svg) ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pat.svg) : pat.svg; }
   window.buildParts = (parts, o = {}) => {
     const g = new THREE.Group(), base = o.material || 'clay', col = o.color || '#c9a27a', list = [], Y = new THREE.Vector3(0, 1, 0), ray = new THREE.Raycaster();
     const all = []; (parts || []).forEach((p, i) => { all.push(Object.assign({_i:i}, p)); if (p.mirror === 'x' || p.mirror === true){ const q = Object.assign({}, p, {_i:i, _mirror:true}); if (q.at) q.at = [-q.at[0], q.at[1], q.at[2]]; if (q.rotate) q.rotate = [q.rotate[0], -q.rotate[1], -q.rotate[2]]; all.push(q); } });
     const byIndex = {};
     all.forEach((p, k) => { const mn = p.material || base, pc = p.color || col, sd = (o.seed || 7) + p._i;
       // 十字繡是布：再厚也只當一片薄薄的布加毛氈底（厚的看起來莫名其妙）
-      if (mn === 'crossstitch' && p.shape === 'extrude') p = Object.assign({}, p, {depth:Math.min(p.depth || .03, .03), lump:p.lump ?? .002});
+      if ((mn === 'crossstitch' || mn === 'satin') && p.shape === 'extrude') p = Object.assign({}, p, {depth:Math.min(p.depth || .03, .03), lump:p.lump ?? .002});
       let geo = partGeo(p), W = null;
       // 有花紋（或穿針織）的轉一圈／球／壓剪影：用自己的展開圖，圖案才圍得成一圈、針目才排得整齊
-      const A = (p.pattern || mn === 'knit') && mn !== 'plush' && mn !== 'crossstitch' ? atlasOf(p, geo) : null;
+      const A = (p.pattern || mn === 'knit') && mn !== 'plush' && mn !== 'crossstitch' && mn !== 'satin' ? atlasOf(p, geo) : null;
       if (A) W = wearAtlas(mn, pc, sd, A, p.pattern);
       if (!W) W = wear(mn, pc, sd);
       if (p.on !== undefined && byIndex[p.on]){ geo.computeBoundingBox(); geo.translate(0, -geo.boundingBox.min.y, 0); }
@@ -280,6 +328,7 @@
       else geo = boxUV(geo, typeof W.uv === 'function' ? W.uv(R) : W.uv); if (W.tube) geo.type = 'TubeGeometry';
       const m = mesh(geo, W.mat); m.userData.wear = W; m.userData.shape = p.shape; m.userData.part = p;
       if (mn === 'crossstitch' && p.shape === 'extrude') crossStitch(m, p, pc);
+      if (mn === 'satin' && p.shape === 'extrude') satinStitch(m, p, pc);
       // 扁的東西（鑰匙、餅乾）毛要按厚度算，不然會長成一把刷子
       { geo.computeBoundingBox(); const e = geo.boundingBox.getSize(new THREE.Vector3()), thin = Math.min(e.x, e.y, e.z); if (thin*2.5 < R*2) m.userData.furR = Math.max(thin*1.25, .2); }
       const tgt = p.on !== undefined ? byIndex[p.on] : null;
