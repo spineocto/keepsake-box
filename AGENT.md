@@ -39,7 +39,8 @@
 | 扁片加別針 | 扁的東西寫 `"pin": true` 就成了胸針、徽章 | `examples/pins.json` |
 | 花紋做進材質 | 自己畫一張 SVG，引擎照材質戳進羊毛、畫進釉下、織進針目 | `examples/patterns.json` |
 | 捏一隻動物 | `critter`，起點改耳朵、尾巴、花紋、配件 | `examples/critters.json` |
-| 空白的殼 | 拍立得、明信片、票根、膠片，換成你們的圖和字 | `examples/blanks.json` |
+| 空白的殼 | 拍立得、明信片、票根、膠片、反轉片、鐳射透卡，換成你們的圖和字 | `examples/blanks.json` |
+| 有機關的殼 | 八音盒、雪花球、毛線聖誕襪、緞面繡書籤：殼負責機關和做工，裡面放你拼的東西、你畫的圖 | `examples/shells.json` |
 
 **4. 組合比清單大。** 幾條組合規則就能生出沒見過的東西：容器＋裡面露出來的東西（碗裡幾顆糖、杯口插一枝花、籃子裡一顆毛線球）、器皿＋液體（杯子裡一層不同顏色的「茶」）、扁的東西＋別針、動物＋配件（圍巾、帽子、抱著的小東西）、同一個記號出現在好幾樣東西上（包裝紙的印章、徽章的花紋、杯子的釉下彩是同一個圖案）。
 
@@ -50,7 +51,7 @@
 - 同一盒裡的顏色要像同一家人，別讓預設色偷跑（票根的字、簽名用 `colors.accent`，記得配）
 - 花紋用粗粗的一兩色剪影，細線和小字在小東西上會糊掉
 
-每一樣都從你們家出發：先想到東西，再看它適合用哪一招，拼、捏、畫花紋或是裝進一個殼，都一樣好。`examples/samples/` 裡的八音盒、水晶球、聖誕襪可以打開來學它們怎麼拼、材質怎麼調。
+每一樣都從你們家出發：先想到東西，再看它適合用哪一招，拼、捏、畫花紋或是裝進一個殼，都一樣好。
 
 **要更多自由：** 自己寫 three.js。看 `examples/things/candle.js`，那是一份帶註解的最小範例：寫一個 `THINGS.名字 = it => ({obj, h})`，在配方加 `"scripts": ["你的檔案.js"]` 就能用；`buildParts(parts, {material, color})` 可以先用積木拼一個底，`wear("felt", "#c9a27a")` 拿到一件材質。做的時候記得：
 
@@ -100,4 +101,4 @@ __box.lclick()   // 在信上點一下（拆火漆 → 抽信 → 攤開 → 翻
 
 ## 參考
 
-`examples/` 裡沒有整盒的配方，只有一招一招的小示範（`blocks.json` 拼法、`ceramic.json` 轉一圈、`patterns.json` 花紋、`critters.json` 捏動物、`pins.json` 別針、`knobs.json` 旋鈕、`blanks.json` 空白的殼、`with-own-thing.json` 自己寫的物件）。它們是字典：查寫法用，不是拿來湊成一盒。
+`examples/` 裡沒有整盒的配方，只有一招一招的小示範（`blocks.json` 拼法、`ceramic.json` 轉一圈、`patterns.json` 花紋、`critters.json` 捏動物、`pins.json` 別針、`knobs.json` 旋鈕、`blanks.json` 空白的殼、`shells.json` 有機關的殼、`with-own-thing.json` 自己寫的物件）。它們是字典：查寫法用，不是拿來湊成一盒。
