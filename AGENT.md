@@ -99,6 +99,4 @@ __box.lclick()   // 在信上點一下（拆火漆 → 抽信 → 攤開 → 翻
 
 ## 參考
 
-- `examples/christmas.json`：一盒通用的聖誕禮物，示範每個欄位怎麼寫。內容是範例，不要照抄。
-- `examples/with-own-thing.json`：加了一樣自己做的物件。
-- `examples/christmas.html`：做出來的樣子。
+`examples/` 裡沒有整盒的配方，只有一招一招的小示範（`blocks.json` 拼法、`ceramic.json` 轉一圈、`patterns.json` 花紋、`critters.json` 捏動物、`pins.json` 別針、`knobs.json` 旋鈕、`blanks.json` 空白的殼、`with-own-thing.json` 自己寫的物件）。它們是字典：查寫法用，不是拿來湊成一盒。
