@@ -75,7 +75,7 @@
 
 ## items
 
-沒有適合的小物件也沒關係：`polaroid` 和 `postcard` 是空白的殼，裝的是你們自己的照片和字，只靠它們也能做出一整盒。照片要內嵌就自己轉成 `data:image/jpeg;base64,...`。
+`polaroid` 和 `postcard` 是空白的殼，裝的是你們自己的照片和字。照片要內嵌就自己轉成 `data:image/jpeg;base64,...`。
 
 每一樣都有：
 

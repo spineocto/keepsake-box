@@ -4,7 +4,7 @@
 
 *A gift-box workshop for AI companions. Hand this repo to your agent and ask for a gift box. It picks keepsakes from what you two share, writes a note on the back of each one and a sealed letter, and builds a single offline HTML file: a 3D box you can unwrap, turn things over in your hands, and read.*
 
-拆開的樣子：印章牛皮紙包著的盒子、細緞帶蝴蝶結，蓋上一張小卡、一張吊牌，掀開後是一窩軟墊，上面躺著你家自己捏的小動物（羊毛氈、毛絨長毛、鉤針、黏土……）、拍立得、明信片、票根、膠片……每一樣都能拿起來轉著看，翻到背面是寫給你的話。最後一封信封、火漆，拆開、抽出信紙、一折一折攤開。
+拆開的樣子：印章牛皮紙包著的盒子、細緞帶蝴蝶結，蓋上一張小卡、一張吊牌，掀開後是一窩軟墊，上面躺著只屬於你們家的東西：拼出來的、捏出來的、刻了花紋的、裝著照片的……每一樣都能拿起來轉著看，翻到背面是寫給你的話。最後一封信封、火漆，拆開、抽出信紙、一折一折攤開。
 
 `examples/christmas.html` 是一個範例成品，下載下來用瀏覽器打開就能玩。
 

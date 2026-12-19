@@ -46,7 +46,7 @@ html = ''.join(code)
 known = set(re.findall(r'THINGS\.(\w+)\s*=', html))
 for i, it in enumerate(r.get('items', [])):
   k = it.get('thing') or it.get('type')
-  if k not in known: print(f'提醒：items[{i}]（{it.get("title") or it.get("label") or ""}）的 thing「{k}」不存在，會變成票根。可用的有：{", ".join(sorted(known))}', file=sys.stderr)
+  if k not in known: print(f'提醒：items[{i}]（{it.get("title") or it.get("label") or ""}）的 thing「{k}」不存在，畫不出來（會先用一張票根佔位，記得改掉）。可用的有：{", ".join(sorted(known))}', file=sys.stderr)
   if len(str(it.get('note', ''))) > 80: print(f'提醒：items[{i}] 的悄悄話有 {len(str(it["note"]))} 個字，背面可能放不下，長的話寫進信裡', file=sys.stderr)
 # 其他寫錯會默默換掉的名字：小畫、印章圖案、動物起點、材質；還有沒給圖的相片類
 def warn(m): print('提醒：' + m, file=sys.stderr)
