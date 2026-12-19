@@ -121,7 +121,7 @@
       case 'cylinder': g = new THREE.CylinderGeometry(s[0], s[2] ?? s[0], s[1] ?? s[0]*2, 40, 6); break;
       case 'cone': g = new THREE.ConeGeometry(s[0], s[1] ?? s[0]*2, 40, 6); break;
       case 'torus': g = new THREE.TorusGeometry(s[0], s[1] ?? s[0]*.3, 20, 48, p.arc ? D(p.arc) : Math.PI*2); break;
-      case 'box': g = new THREE.BoxGeometry(s[0], s[1] ?? s[0], s[2] ?? s[0], 8*hi, 8*hi, 8*hi); break;
+      case 'box': g = new THREE.BoxGeometry(s[0], s[1] ?? s[0], s[2] ?? s[0], Math.round(8*hi*hi), Math.round(8*hi*hi), Math.round(8*hi*hi)); break;
       case 'lathe': g = new THREE.LatheGeometry(latheProf(p).map(([r, y]) => V2(r, y)), Math.round(64*hi)); break;
       case 'extrude': { const sh = shapeOf(p), d = p.depth || .15; g = new THREE.ExtrudeGeometry(sh, {depth:d, bevelEnabled:true, bevelThickness:d*.35, bevelSize:Math.min(d*.3, .05), bevelSegments:4, curveSegments:32}); g.translate(0, 0, -d/2); break; }
       default: g = new THREE.SphereGeometry(1, 48*hi, 36*hi); g.scale(s[0], s[1] ?? s[0], s[2] ?? s[0]); }
@@ -263,10 +263,19 @@ float fbm(vec3 p){ return vn(p)*.5 + vn(p*2.03 + 7.1)*.28 + vn(p*4.1 + 3.3)*.15 
         .replace('#include <dithering_fragment>', 'float rim = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))); gl_FragColor.rgb *= mix(1.08, .82, smoothstep(.2, .9, rim));\n#include <dithering_fragment>'); };
     m.customProgramCacheKey = () => 'carved' + so.toFixed(2); return {mat:m, uv:[1, 1], carve:true}; };
   // 削：隨機方向的平面一刀一刀切下去，切到的地方真的變平；最後拆成獨立三角形，每個刻面自己的法線
-  function carveGeo(geo, seed, n){ const r = rnd(seed*13 + 7), P = geo.attributes.position, v = new THREE.Vector3(), c = new THREE.Vector3(), N = new THREE.Vector3();
-    geo.computeBoundingBox(); geo.boundingBox.getCenter(c); const ext = geo.boundingBox.getSize(new THREE.Vector3()), jit = Math.min(ext.x, ext.y, ext.z)*.012;
-    for (let k = 0; k < (n || 90); k++){ const z = r()*2 - 1, a = r()*6.283, q = Math.sqrt(1 - z*z); N.set(q*Math.cos(a), z, q*Math.sin(a)); let sup = -1e9;
-      for (let i = 0; i < P.count; i++) sup = Math.max(sup, v.fromBufferAttribute(P, i).sub(c).dot(N)); const d = sup*(.9 + r()*.07);
+  // 規則的形狀（方塊、杯子、圓柱）削得整齊：方塊每條邊、每個角各倒一刀；轉一圈的東西一圈平均削成很多個直的面。圓圓的形狀（球、膠囊、捏在一起的）才隨機亂削
+  function carveGeo(geo, seed, n, mode){ const r = rnd(seed*13 + 7), P = geo.attributes.position, v = new THREE.Vector3(), c = new THREE.Vector3(), N = new THREE.Vector3();
+    geo.computeBoundingBox(); geo.boundingBox.getCenter(c);
+    const planes = [];
+    if (mode === 'box'){ for (const a of [[1,1,0],[1,-1,0],[-1,1,0],[-1,-1,0],[1,0,1],[1,0,-1],[-1,0,1],[-1,0,-1],[0,1,1],[0,1,-1],[0,-1,1],[0,-1,-1]]) planes.push([new THREE.Vector3(...a).normalize(), .9]);
+      for (const x of [1, -1]) for (const y of [1, -1]) for (const z of [1, -1]) planes.push([new THREE.Vector3(x, y, z).normalize(), .86]); }
+    else if (mode === 'lathe'){ const K = n || 14, ph = r()*6.283; for (let k = 0; k < K; k++){ const a = ph + k/K*6.283; planes.push([new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), Math.cos(Math.PI/K)*1.0]); } }
+    else if (mode !== 'none') for (let k = 0; k < (n || 90); k++){ const z = r()*2 - 1, a = r()*6.283, q = Math.sqrt(1 - z*z); planes.push([new THREE.Vector3(q*Math.cos(a), z, q*Math.sin(a)), .9 + r()*.07]); }
+    // 轉一圈的東西：每一層按自己的半徑削（杯口、杯腰一樣是平的直面），不是整件一刀
+    if (mode === 'lathe'){ for (let i = 0; i < P.count; i++){ v.fromBufferAttribute(P, i); const rad = Math.hypot(v.x, v.z); if (rad < 1e-6) continue; let best = 1e9;
+        for (const [Nn, f] of planes){ const t = (v.x*Nn.x + v.z*Nn.z)/rad; if (t > 1e-6) best = Math.min(best, f/t); } if (best < 1){ v.x *= best; v.z *= best; P.setXYZ(i, v.x, v.y, v.z); } } planes.length = 0; }
+    for (const [Nv, f] of planes){ N.copy(Nv); let sup = -1e9;
+      for (let i = 0; i < P.count; i++) sup = Math.max(sup, v.fromBufferAttribute(P, i).sub(c).dot(N)); const d = sup*f;
       for (let i = 0; i < P.count; i++){ v.fromBufferAttribute(P, i).sub(c); const t = v.dot(N); if (t > d){ v.addScaledVector(N, d - t).add(c); P.setXYZ(i, v.x, v.y, v.z); } } }
     const g = geo.index ? geo.toNonIndexed() : geo; g.computeVertexNormals(); return g; }
   // ---- 果凍（設計：octo，果凍小章魚）：會透光的果凍，裡面封著幾顆小氣泡；拿起來、點一下會 duang ----
@@ -564,7 +573,7 @@ float fbm(vec3 p){ return vn(p)*.5 + vn(p*2.03 + 7.1)*.28 + vn(p*4.1 + 3.3)*.15 
       const A = (p.pattern || mn === 'knit') && mn !== 'plush' && mn !== 'crossstitch' && mn !== 'satin' ? atlasOf(p, geo) : null;
       if (A) W = wearAtlas(mn, pc, sd, A, p.pattern);
       if (!W) W = wear(mn, pc, sd);
-      if (W.carve) geo = carveGeo(geo, sd, p.cuts);
+      if (W.carve) geo = carveGeo(geo, sd, p.cuts, p.carve || (p.shape === 'box' ? 'box' : ['lathe', 'cylinder', 'cone'].includes(p.shape) ? 'lathe' : p.shape === 'extrude' ? 'none' : 'free'));
       let sdfOff = 0; if (p.on !== undefined && byIndex[p.on]){ geo.computeBoundingBox(); sdfOff = -geo.boundingBox.min.y; geo.translate(0, sdfOff, 0); }
       const R = (geo.computeBoundingSphere(), geo.boundingSphere.radius);
       if (A && W.atlas){ geo = geo.index ? geo.toNonIndexed() : geo;
