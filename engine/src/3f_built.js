@@ -48,6 +48,8 @@
     toy: (c, s) => { const m = plushMat(plushTex(c, s), c); m.bumpMap = pileBump().clone(); m.bumpMap.repeat.set(6, 3); m.bumpMap.needsUpdate = true;
       return {mat:m, dress:(mm) => edgeFuzz(mm, c, {len:.035, layers:8, rep:[30, 15]}), uv:[3.2, 1.6]}; },
   };
+  // 鉤針：毛線一圈一圈鉤出來的針目（跟捏動物的鉤針同一種），一針大約 .05
+  WEARS.crochet = (c, s) => ({mat:yarnMat(crochetTex(c, 16, () => 24, {seed:s}), c), uv:[1.2, .8]});
   // ---- 陶瓷：手做的釉（設計：魚魚的陶瓷吊飾）。釉有一點點光、深淺不勻、土裡有小鐵點；底部沒上釉，露出燒過的米黃土色，交界那條線歪歪的像真的浸釉 ----
   // 拼的時候寫 "dip": .1（底下多少比例不上釉，0 全上釉）
   let _env = null;
@@ -377,7 +379,15 @@
       P.needsUpdate = true; c.geometry.computeBoundingSphere(); }); }
   window.buildParts = (parts, o = {}) => {
     const g = new THREE.Group(), base = o.material || 'clay', col = o.color || '#c9a27a', list = [], Y = new THREE.Vector3(0, 1, 0), ray = new THREE.Raycaster();
-    const all = []; (parts || []).forEach((p, i) => { all.push(Object.assign({_i:i}, p)); if (p.mirror === 'x' || p.mirror === true){ const q = Object.assign({}, p, {_i:i, _mirror:true}); if (q.at) q.at = [-q.at[0], q.at[1], q.at[2]]; if (q.rotate) q.rotate = [q.rotate[0], -q.rotate[1], -q.rotate[2]]; all.push(q); } });
+    // mirror："x" 左右、"z" 前後、"both" 四份；radial：{count, phase} 繞著直立的軸排一圈（觸手、花瓣、輪輻），第一個照你寫的 at / rotate 放
+    const mx = q => Object.assign({}, q, {_mirror:true, at:q.at && [-q.at[0], q.at[1], q.at[2]], rotate:q.rotate && [q.rotate[0], -q.rotate[1], -q.rotate[2]]});
+    const mz = q => Object.assign({}, q, {_mirror:true, at:q.at && [q.at[0], q.at[1], -q.at[2]], rotate:q.rotate && [-q.rotate[0], -q.rotate[1], q.rotate[2]]});
+    const all = []; (parts || []).forEach((p, i) => { const base0 = Object.assign({_i:i}, p); let set = [base0];
+      const mr = p.mirror === true ? 'x' : p.mirror; if (mr === 'x' || mr === 'both') set = set.concat(set.map(mx)); if (mr === 'z' || mr === 'both') set = set.concat(set.map(mz));
+      if (p.radial){ const n = Math.max(1, Math.round(p.radial.count || p.radial)), ph = p.radial.phase || 0, out = [];
+        set.forEach(q => { for (let k = 0; k < n; k++){ const a = D(ph + 360*k/n), c = Math.cos(a), sn = Math.sin(a), at = q.at || [0, 0, 0];
+          out.push(Object.assign({}, q, {_mirror:q._mirror || k > 0, _ry:a, at:[at[0]*c + at[2]*sn, at[1], -at[0]*sn + at[2]*c]})); } }); set = out; }
+      set.forEach(q => all.push(q)); });
     const byIndex = {};
     all.forEach((p, k) => { const mn = p.material || base, pc = p.color || col, sd = (o.seed || 7) + p._i;
       // 十字繡是布：再厚也只當一片薄薄的布加毛氈底（厚的看起來莫名其妙）
@@ -409,7 +419,7 @@
         geo.computeBoundingBox(); const ht = geo.boundingBox.max.y - geo.boundingBox.min.y;
         m.quaternion.setFromUnitVectors(Y, hn); if (p.rotate) m.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...p.rotate.map(D))));
         m.position.copy(hp).addScaledVector(hn, -(p.sink ?? .25)*ht); }
-      else { if (p.at) m.position.set(...p.at); if (p.rotate) m.rotation.set(...p.rotate.map(D)); }
+      else { if (p.at) m.position.set(...p.at); if (p.rotate) m.rotation.set(...p.rotate.map(D)); if (p._ry) m.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(Y, p._ry)); }
       g.add(m); list.push(m); if (!p._mirror) byIndex[p._i] = m; else if (!byIndex[p._i]) byIndex[p._i] = m; });
     if (o.rotate) g.rotation.set(...o.rotate.map(D));
     const out = new THREE.Group(); out.add(g); g.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(g); g.position.y = -bb.min.y; out.updateMatrixWorld(true);

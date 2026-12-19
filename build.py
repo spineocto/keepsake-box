@@ -12,8 +12,26 @@ pairs = [x.strip().split(' as ') for x in m.group(1).split(',')]
 three = '(()=>{' + three[:m.start()] + ';window.__THREE=Object.freeze({' + ','.join(f'{b}:{a}' for a, b in pairs) + '});' + three[m.end():] + '})();'
 three = three.replace('</script', '<\\/script')
 if len(sys.argv) < 3: sys.exit('用法：python3 build.py 配方.json 輸出.html')
-try: r = json.load(open(sys.argv[1], encoding='utf-8'))
-except json.JSONDecodeError as e: sys.exit(f'配方不是合法的 JSON：第 {e.lineno} 行第 {e.colno} 個字附近，{e.msg}')
+def _lead0(t):
+  # 寫成 .5 的數字（JSON 不收）自動補成 0.5；字串裡面（例如 SVG）不動
+  out, ins, esc, last = [], False, False, ''
+  for i, ch in enumerate(t):
+    if ins:
+      out.append(ch)
+      if esc: esc = False
+      elif ch == '\\': esc = True
+      elif ch == '"': ins = False
+      continue
+    if ch == '"': ins = True
+    elif ch == '.' and i + 1 < len(t) and t[i + 1].isdigit() and last in '[,:-': out.append('0')
+    out.append(ch)
+    if not ch.isspace(): last = ch
+  return ''.join(out)
+_src = open(sys.argv[1], encoding='utf-8').read()
+try: r = json.loads(_src)
+except json.JSONDecodeError as e:
+  try: r = json.loads(_lead0(_src)); print('提醒：配方裡有寫成 .5 的數字，JSON 要寫 0.5；這次已經自動補上了。', file=sys.stderr)
+  except json.JSONDecodeError: sys.exit(f'配方不是合法的 JSON：第 {e.lineno} 行第 {e.colno} 個字附近，{e.msg}')
 rdir = os.path.dirname(os.path.abspath(sys.argv[1]))
 src = os.path.join(here, 'engine', 'src'); parts = [os.path.join(src, f) for f in sorted(os.listdir(src)) if f[0].isdigit()]
 # 配方的 "scripts": ["我們的刺蝟.js"]：自己寫的物件（THINGS.xxx = it => ({obj, h})），路徑相對於配方，插在內建物件之後、場景之前
@@ -62,7 +80,7 @@ for i, it in enumerate(r.get('items', [])):
     for j, p in enumerate(ps):
       if p.get('shape') and p['shape'] not in shapes: warn(f'{nm} 的 parts[{j}] 形狀「{p["shape"]}」不存在，會變成球。可用的有：{", ".join(sorted(shapes))}')
       m = p.get('material') or it.get('material')
-      if m and m not in ('clay', 'wood', 'felt', 'plush', 'toy', 'knit', 'ceramic', 'crossstitch', 'satin'): warn(f'{nm} 的 parts[{j}] 材質「{m}」積木還不能穿，會變成黏土。可用的有：ceramic, clay, crossstitch, felt, satin, knit, plush, toy, wood')
+      if m and m not in ('clay', 'wood', 'felt', 'plush', 'toy', 'knit', 'ceramic', 'crossstitch', 'satin', 'crochet'): warn(f'{nm} 的 parts[{j}] 材質「{m}」積木還不能穿，會變成黏土。可用的有：ceramic, clay, crochet, crossstitch, felt, satin, knit, plush, toy, wood')
       pt = p.get('pattern')
       if pt:
         if not pt.get('svg'): warn(f'{nm} 的 parts[{j}] 有 pattern 但沒有 svg')
