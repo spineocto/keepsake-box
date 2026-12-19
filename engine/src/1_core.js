@@ -2,6 +2,7 @@
 const THREE = window.__THREE; // three.js 以普通 <script> 內嵌（不再用 blob 動態 import，網頁殼不讓載）
 const R = JSON.parse(document.getElementById('recipe').textContent.replace('/*RECIPE*/', '').replace('/*END*/', ''));
 await Promise.all([document.fonts.load('80px Caveat'), document.fonts.load('60px Hand', document.getElementById('recipe').textContent.slice(0, 4000))]).catch(() => {});
+window.__whenReady = new Promise(res => { window.__readyResolve = res; });
 const PAL = Object.assign({desk:'#d9cab6', box:'#b98a5c', ribbon:'#a8434a', tissue:'#fbf7f2', accent:'#7a55b0', ink:'#3b2f2a', paper:'#f6eedd', seal:'#8a2f3a'}, R.colors || {});
 const W = () => innerWidth, H = () => innerHeight;
 // 畫質：手機、小螢幕、核心少的機器自動減量（毛絨層數減半、像素比 1.5）；recipe.quality 'low'/'high' 可以強制

@@ -20,7 +20,7 @@
 先讀 [`AGENT.md`](AGENT.md)。一句話版本：
 
 ```bash
-pip install fonttools brotli        # 可省略，裝了檔案小很多
+pip install fonttools brotli        # 強烈建議：沒裝的話字體整包塞進去，一個盒子會到 2.5 MB；裝了只留用到的字，小很多
 python3 build.py 你的配方.json 禮物盒.html
 ```
 

@@ -167,7 +167,7 @@ if (R.solo) setTimeout(async () => { await openBox(); pick(picks.filter(p => !p.
 window.__dbg = () => boxG.children.map((c, i) => { const bb = new THREE.Box3().setFromObject(c); return i + " " + c.type + " " + [bb.min.x, bb.max.x, bb.min.y, bb.max.y, bb.min.z, bb.max.z].map(x => x.toFixed(2)).join(","); }).join("\n");
 window.__hideBed = () => { boxG.children[boxG.children.length - 1].visible = false; };
 window.__ray = (x, y) => { const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(x/innerWidth*2 - 1, -y/innerHeight*2 + 1), cam); return rc.intersectObjects(scene.children, true).slice(0, 4).map(h => [h.object.type, h.object.geometry.type, h.distance.toFixed(3), h.point.toArray().map(v => v.toFixed(3)).join(','), h.object.material && (h.object.material.length ? 'multi' : (h.object.material.color && h.object.material.color.getHexString()))].join(' ')); };
-window.__box = {petal:e => { ribbon.visible = false; if (lidCard) lidCard.visible = false; setPetal(e); },pure:v => { pure = v; applyPure(); }, close:() => closeBox(), open:openBox, pick:i => pick(picks.filter(p => !p.userData.letter)[i]), letter:() => LS ? pick(envelope) : showLetter(), lclick:() => LS && LS.click(), lclose:() => closeLetter(), back:putBack, state:() => state, env:() => envelope};
+window.__box = {petal:e => { ribbon.visible = false; if (lidCard) lidCard.visible = false; setPetal(e); },pure:v => { pure = v; applyPure(); }, close:() => closeBox(), open:openBox, pick:i => pick(picks.filter(p => !p.userData.letter)[i]), letter:() => LS ? pick(envelope) : showLetter(), lclick:() => LS && LS.click(), lclose:() => closeLetter(), back:putBack, flip:() => { if (state === 'held'){ yaw = Math.PI; pitch = 0; vy = 0; } }, turn:(a, b = 0) => { if (state === 'held'){ yaw = a; pitch = b; vy = 0; } }, state:() => state, env:() => envelope};
 window.__perf = () => ({calls:renderer.info.render.calls, tris:renderer.info.render.triangles, geos:renderer.info.memory.geometries, tex:renderer.info.memory.textures, items:window.__tm, boot:Math.round(performance.now())});
 window.__pk = i => picks[i];
 window.__census = () => { const out = {}; const add = (k, o) => { const e = out[k] = out[k] || [0, 0, 0]; e[0]++; const g = o.geometry, n = g.index ? g.index.count/3 : g.attributes.position.count/3; e[1] += Math.round(n*(o.isInstancedMesh ? o.count : 1)); if (o.castShadow) e[2]++; };
@@ -176,7 +176,7 @@ window.__census = () => { const out = {}; const add = (k, o) => { const e = out[
   return Object.entries(out).sort((a, b) => b[1][1] - a[1][1]).map(([k, v]) => k + ' meshes ' + v[0] + ' tris ' + v[1] + ' shadowcasters ' + v[2]).join('\n'); };
 // 先把所有材質的 shader 編好（手機上第一次畫會卡好幾秒），能平行編就平行編
 if (renderer.compileAsync){ try { await renderer.compileAsync(scene, cam); if (LS) await renderer.compileAsync(LS.scene, LS.cam); } catch (e){} }
-window.__ready = true; requestAnimationFrame(loop); say(HT.open); if (window.__early && window.__early.tap){ window.__early.tap = false; openBox(); } // 等的時候就點了：東西放好就自己打開（只算這一次）
+window.__ready = true; if (window.__readyResolve) window.__readyResolve(); requestAnimationFrame(loop); say(HT.open); if (window.__early && window.__early.tap){ window.__early.tap = false; openBox(); } // 等的時候就點了：東西放好就自己打開（只算這一次）
 
 // 烘焙用：把每件東西的碰撞點（盒內座標系、相對於自己的 holder）交出去，給外面的物理烘焙
 window.__bakeInfo = () => { boxG.updateMatrixWorld(true); const v = new THREE.Vector3();

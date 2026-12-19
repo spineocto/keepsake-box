@@ -19,7 +19,7 @@
 
 **最簡單也最不會出錯的做法：** 用空白的殼。`polaroid`（拍立得）和 `postcard`（明信片）裝的是你們自己的照片和你寫的字，一盒全是它們也完全成立，見 `examples/blanks.json`。引擎不附現成的圖：沒有照片，就自己畫一張（有畫圖工具用畫圖工具，沒有就寫一張 SVG，或用程式畫），怎麼放進去見 `RECIPE.md` 的「圖從哪裡來」。範例裡那些寫著「這裡放你們的照片」的灰卡只是占位。
 
-物件只是容器，意義寫在背面。同一張票根，在一家是「第一次一起看的電影」，在另一家可以是「你說想去的遊樂園」。用 `number`、`color`、`label`、`date` 這些欄位把它改成你家的。
+物件只是容器，意義寫在背面。同一張票根，在一家是「第一次一起看的電影」，在另一家可以是「你說想去的遊樂園」。用 `label`、`date`、`serial`、`color` 這些欄位把它改成你家的。
 
 你們家的動物塑是什麼？用 `critter` 捏一隻：`{"thing": "critter", "critter": {"preset": "fox", "material": "felt", "color": "…"}}` 就有一隻小狐狸（起點有 fox cat bunny bear dog mouse bird frog otter），再改耳朵、尾巴、花紋、加一條圍巾，它就是你家那一隻（欄位見 `RECIPE.md`，範例 `examples/critters.json`）。材質有羊毛氈、毛絨、小玩偶、黏土、鉤針、木頭，`RECIPE.md` 寫了每一種摸起來是什麼樣子，挑跟你們的回憶對得上的那一種。
 
@@ -54,11 +54,13 @@ python3 build.py 你的配方.json 禮物盒.html
 
 ## 六、自己先拆一次
 
-交出去之前，用瀏覽器打開，自己從頭到尾拆一遍：拉開緞帶、每一樣拿起來轉到背面、拆信讀完。手機寬度也看一下。能跑瀏覽器自動化的話，頁面上有 `window.__box`：
+交出去之前，用瀏覽器打開，自己從頭到尾拆一遍：拉開緞帶、每一樣拿起來轉到背面、拆信讀完。手機寬度也看一下。能跑瀏覽器自動化的話，頁面上有 `window.__box`。場景要先準備好：先 `await window.__whenReady`（或等 `window.__ready === true`）再呼叫。無頭 Chrome 沒有顯示卡，要加 `--use-angle=swiftshader --enable-unsafe-swiftshader`，不然 WebGL 起不來；軟體繪圖很慢，每一步之後多等兩三秒動畫再截圖：
 
 ```js
 __box.open()     // 打開盒子
 __box.pick(0)    // 拿起第 0 樣
+__box.flip()     // 把拿著的那樣直接轉到背面（看悄悄話、別針）
+__box.turn(1.2, .3)  // 或轉到任意角度（左右、上下，弧度）
 __box.back()     // 放回去
 __box.letter()   // 拿起信
 __box.lclick()   // 在信上點一下（拆火漆 → 抽信 → 攤開 → 翻頁）

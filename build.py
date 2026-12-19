@@ -37,6 +37,8 @@ sm = re.search(r'const STAMPS = \{(.{0,6000})', html, re.S); stamps = set(re.fin
 pm = re.search(r'const CRITTER_PRESETS = \{(.*?)\n\};', html, re.S); presets = set(re.findall(r'^\s+(\w+):\s*\{', pm.group(1), re.M)) if pm else set()
 mats = {'clay', 'toy', 'felt', 'crochet', 'wood', 'plush'} | set(re.findall(r'CRITTER_MATS\.([A-Za-z_]\w*)\s*=', html))
 img = lambda v: isinstance(v, str) and (v.startswith('data:') or '://' in v or v.startswith('/') or '.' in v[-6:])
+_w = r.get('wrap') or {}
+if _w.get('stamp') and (_w.get('material') or 'kraft') != 'stamped': warn(f'wrap.stamp 只有 wrap.material 是 "stamped" 時才會蓋上去，現在是「{_w.get("material") or "kraft"}」，印章不會出現')
 for sh in ((r.get('wrap') or {}).get('stamp') or {}).get('shapes') or []:
   if isinstance(sh, str) and re.fullmatch(r'[A-Za-z]{3,}', sh) and sh not in stamps: warn(f'印章圖案「{sh}」不是內建圖案，會直接蓋成這幾個字母。內建的有：{", ".join(sorted(stamps))}')
 for i, it in enumerate(r.get('items', [])):
