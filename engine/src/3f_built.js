@@ -203,6 +203,46 @@
       const A = at(x, y); if (A === at(x2, y2)) continue; fiber(g, x, y, l, a, A ? ci[r()*5 | 0] : cb[r()*5 | 0], .45 + r()*.4, .7 + r()*.9); } g.globalAlpha = 1; }
   const mkTex = (c, data) => { const t = new THREE.CanvasTexture(c); t.colorSpace = data ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  // ---- 皮革（設計：octo）：荔枝紋顆粒（中心亮、邊緣暗的細胞格）＋毛孔＋斑駁＋摺痕，油光靠 clearcoat。只給底色，深淺都用透明疊色 ----
+  const leatherMaps = (col, seed) => { const S = 512, r = rnd(seed*5 + 3), cv = canvas(S, S), bv = canvas(S, S), g = cv.getContext('2d'), b = bv.getContext('2d');
+    g.fillStyle = col; g.fillRect(0, 0, S, S); b.fillStyle = '#8c8c8c'; b.fillRect(0, 0, S, S);
+    for (let i = 0; i < 46; i++){ const x = r()*S, y = r()*S, rr = 40 + r()*130, gr = g.createRadialGradient(x, y, 0, x, y, rr);
+      gr.addColorStop(0, r() < .5 ? 'rgba(45,26,12,.11)' : 'rgba(255,236,210,.08)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr*2, rr*2); }
+    const cell = (x, y, rad, tone) => { for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]){ const X = x + dx, Y = y + dy;
+      let gr = g.createRadialGradient(X - rad*.3, Y - rad*.3, rad*.1, X, Y, rad);
+      gr.addColorStop(0, `rgba(255,240,218,${.14*tone})`); gr.addColorStop(.65, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(42,24,11,${.20*tone})`);
+      g.fillStyle = gr; g.beginPath(); g.arc(X, Y, rad, 0, 6.3); g.fill();
+      gr = b.createRadialGradient(X, Y, rad*.1, X, Y, rad); gr.addColorStop(0, '#c2c2c2'); gr.addColorStop(.7, '#8c8c8c'); gr.addColorStop(1, '#565656');
+      b.fillStyle = gr; b.beginPath(); b.arc(X, Y, rad, 0, 6.3); b.fill(); } };
+    for (let gy = 0; gy < S; gy += 25) for (let gx = 0; gx < S; gx += 25) cell(gx + 12 + (r() - .5)*15, gy + 12 + (r() - .5)*15, 12 + r()*8, .75 + r()*.5);
+    for (let i = 0; i < 20000; i++){ const x = r()*S, y = r()*S; g.fillStyle = r() < .55 ? 'rgba(42,24,11,.17)' : 'rgba(255,238,214,.10)'; g.fillRect(x, y, 1 + r()*1.5, 1 + r()*1.1);
+      if (i % 2){ b.fillStyle = 'rgba(40,40,40,.35)'; b.fillRect(x, y, 1.2, 1); } }
+    g.lineCap = b.lineCap = 'round';
+    for (let i = 0; i < 18; i++){ const x = r()*S, y = r()*S, a = r()*6.3, l = 30 + r()*100, cx = x + Math.cos(a)*l*.5, cy = y + Math.sin(a)*l*.5 + (r() - .5)*16, ex = x + Math.cos(a)*l, ey = y + Math.sin(a)*l;
+      g.strokeStyle = 'rgba(45,26,12,.12)'; g.lineWidth = .8 + r(); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(cx, cy, ex, ey); g.stroke();
+      g.strokeStyle = 'rgba(255,242,222,.07)'; g.beginPath(); g.moveTo(x, y + 1.6); g.quadraticCurveTo(cx, cy + 1.6, ex, ey + 1.6); g.stroke();
+      b.strokeStyle = 'rgba(50,50,50,.4)'; b.lineWidth = 1.2; b.beginPath(); b.moveTo(x, y); b.quadraticCurveTo(cx, cy, ex, ey); b.stroke(); }
+    return {map:mkTex(cv), bump:mkTex(bv, true)}; };
+  WEARS.leather = (c, s) => { const t = leatherMaps(c, s); return {mat:new THREE.MeshPhysicalMaterial({color:'#ffffff', map:t.map, bumpMap:t.bump, bumpScale:.9, roughness:.54, metalness:0, clearcoat:.22, clearcoatRoughness:.42, sheen:.28, sheenColor:new THREE.Color(c).lerp(new THREE.Color('#ffffff'), .4), sheenRoughness:.65, envMap:softEnv(), envMapIntensity:.35}), uv:[1.7, 1.7]}; };
+  // ---- 麂皮（設計：octo，緞面繡書籤的麂皮帶）：翻毛的絨面，霧的，一塊塊順毛逆毛的深淺，sheen 讓轉的時候顏色跟著變 ----
+  const suedeTex = (col, seed) => { const S = 512, r = rnd(seed*7 + 17), cv = canvas(S, S), g = cv.getContext('2d'); g.fillStyle = col; g.fillRect(0, 0, S, S);
+    const blot = (x, y, rr, dark) => { for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]){ const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, rr); gr.addColorStop(0, dark ? 'rgba(40,22,10,.22)' : 'rgba(255,235,205,.16)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x + dx - rr, y + dy - rr, rr*2, rr*2); } };
+    for (let i = 0; i < 130; i++) blot(r()*S, r()*S, 20 + r()*70, r() < .5);
+    g.lineCap = 'round'; for (let i = 0; i < 30; i++){ const x = r()*S, y = r()*S, l = 30 + r()*70, dy = (r() - .5)*30; g.strokeStyle = r() < .5 ? `rgba(40,22,10,${.05 + r()*.06})` : `rgba(255,235,205,${.04 + r()*.06})`; g.lineWidth = 8 + r()*16;
+      for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]){ g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(x + ox + l, y + oy + dy); g.stroke(); } }
+    for (let i = 0; i < 36000; i++){ g.fillStyle = r() < .5 ? `rgba(35,20,10,${.1 + r()*.15})` : `rgba(255,238,210,${.07 + r()*.11})`; g.fillRect(r()*S, r()*S, 1, 1 + r()*2); }
+    return mkTex(cv); };
+  const suedeBump = canvasTex(256, 256, (g, w, h) => { const r = rnd(18); g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); for (let i = 0; i < 24000; i++){ const v = 90 + r()*80; g.fillStyle = `rgba(${v},${v},${v},.5)`; g.fillRect(r()*w, r()*h, 1, 1 + r()*2); } }, null, true);
+  // 大塊的麂皮：絨面的樣子靠「邊上亮一層」（毛尖在斜看的地方反光）＋手指順毛刷過的深淺道子，不靠顏色噪點
+  const suedeBrush = (cv, seed) => { const S = cv.width, g = cv.getContext('2d'), r = rnd(seed*11 + 5), tmp = canvas(S, S), t = tmp.getContext('2d'); t.lineCap = 'round';
+    for (let i = 0; i < 16; i++){ const x = r()*S, y = r()*S, a = r()*6.283, l = 80 + r()*160, w = 30 + r()*60, dark = r() < .5; t.strokeStyle = dark ? 'rgba(30,16,6,.16)' : 'rgba(255,240,215,.13)'; t.lineWidth = w;
+      for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]){ t.beginPath(); t.moveTo(x + ox, y + oy); t.quadraticCurveTo(x + ox + Math.cos(a)*l*.5 + (r() - .5)*40, y + oy + Math.sin(a)*l*.5 + (r() - .5)*40, x + ox + Math.cos(a)*l, y + oy + Math.sin(a)*l); t.stroke(); } }
+    g.filter = 'blur(14px)'; g.drawImage(tmp, 0, 0); g.filter = 'none'; };
+  const napRim = (mat, col) => { const c0 = new THREE.Color(col), L = c0.clone().multiplyScalar(1.75).lerp(new THREE.Color('#fff1dd'), .12 + .2*(1 - c0.getHSL({}).l)); mat.onBeforeCompile = sh => { sh.uniforms.uNap = {value:L};
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uNap;').replace('#include <dithering_fragment>', 'float nr = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.2); gl_FragColor.rgb = mix(gl_FragColor.rgb, min(uNap, vec3(1.0))*(0.55 + 0.45*dot(gl_FragColor.rgb, vec3(.6))), nr*0.5);\n#include <dithering_fragment>'); };
+    mat.customProgramCacheKey = () => 'nap'; return mat; };
+  WEARS.suede = (c, s) => { const map = suedeTex(c, s); suedeBrush(map.image, s); map.needsUpdate = true;
+    return {mat:napRim(new THREE.MeshPhysicalMaterial({map, bumpMap:suedeBump, bumpScale:1.6, roughness:1, sheen:1, sheenColor:new THREE.Color(c).multiplyScalar(1.5).lerp(new THREE.Color('#fff4e6'), .15), sheenRoughness:.5}), c), uv:[1.4, 1.4]}; };
   // 一個零件專屬的衣服：底先畫好，SVG 載進來以後再把圖案做進去
   function wearAtlas(name, col, seed, A, pat){ const W = Math.min(2048, Math.max(256, Math.round(A.Wu*420))), H = Math.min(2048, Math.max(128, Math.round(W*A.Hu/A.Wu))), c = canvas(W, H), ink = (pat && pat.ink) || (name === 'metal' ? mixC(col, '#2a2622', .65) : '#f6efe2');
     let w, bump = null;
@@ -224,7 +264,7 @@
         else { const [x, y, ww, hh] = A.rect(pat.at, pat.size); mg.drawImage(im, x*W, y*H, ww*W, hh*H); }
         if (name === 'felt') feltInk(c, mask, col, ink);
         else if (name === 'knit') knitPaint(c, bump, mask, col, ink, A.Wu, A.Hu);
-        else blendInk(c, bump, mask, ink, name === 'ceramic' ? {amt:.94, blur:1.8, height:150, outline:true} : name === 'wood' ? {burn:true, amt:.9, blur:1, height:90} : name === 'toy' ? {amt:.97, blur:.6, height:190} : name === 'metal' ? {amt:.75, blur:.7, height:40} : {amt:.94, blur:1.4, height:175});
+        else blendInk(c, bump, mask, ink, name === 'ceramic' ? {amt:.94, blur:1.8, height:150, outline:true} : name === 'wood' ? {burn:true, amt:.9, blur:1, height:90} : (name === 'leather' || name === 'suede') ? {burn:true, amt:.8, blur:1.1, height:40} : name === 'toy' ? {amt:.97, blur:.6, height:190} : name === 'metal' ? {amt:.75, blur:.7, height:40} : {amt:.94, blur:1.4, height:175});
         w.mat.map.needsUpdate = true; if (bump && w.mat.bumpMap && w.mat.bumpMap.image === bump) w.mat.bumpMap.needsUpdate = true; };
       im.src = /^\s*</.test(pat.svg) ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pat.svg) : pat.svg; }
     return w; }
@@ -445,7 +485,7 @@
         // 轉一圈和球：貼圖沿著一圈鋪，一圈剛好整數格，接得起來，也不會有盒子投影的接縫
         const A2 = atlasOf(p, geo), uv = geo.attributes.uv, nu = Math.max(1, Math.round(A2.Wu/W.uv[0])), nv = A2.Hu/W.uv[1]; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i)*nu, uv.getY(i)*nv); }
       else geo = boxUV(geo, typeof W.uv === 'function' ? W.uv(R) : W.uv); if (W.tube) geo.type = 'TubeGeometry';
-      const kn = knobsOf(p, o); let mt = tune(W.mat, kn, pc); if (!A && ['clay', 'wood', 'ceramic', 'metal'].includes(mn) && mt.map) mt = triplanar(mt, W.uv[0]); const m = mesh(geo, mt); m.userData.wear = W; m.userData.knobs = kn; m.userData.shape = p.shape; m.userData.part = p; m.userData.sdfOff = sdfOff;
+      const kn = knobsOf(p, o); let mt = tune(W.mat, kn, pc); if (!A && ['clay', 'wood', 'ceramic', 'metal', 'leather', 'suede'].includes(mn) && mt.map) mt = triplanar(mt, W.uv[0]); const m = mesh(geo, mt); m.userData.wear = W; m.userData.knobs = kn; m.userData.shape = p.shape; m.userData.part = p; m.userData.sdfOff = sdfOff;
       if (mn === 'crossstitch' && p.shape === 'extrude') crossStitch(m, p, pc);
       if (mn === 'satin' && p.shape === 'extrude') satinStitch(m, p, pc);
       if (p.pin && p.shape === 'extrude') addPin(m);

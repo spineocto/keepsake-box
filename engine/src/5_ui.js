@@ -94,7 +94,7 @@ letterX.onclick = closeLetter; window.__closeLetter = closeLetter; addEventListe
 addEventListener('resize', () => { if (LS) LS.frame(); });
 // 指標
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
-function hitList(e, list){ ptr.set(e.clientX/W()*2 - 1, -e.clientY/H()*2 + 1); ray.setFromCamera(ptr, cam); ray.layers.enableAll(); return ray.intersectObjects(list, true); }
+function hitList(e, list){ ptr.set(e.clientX/W()*2 - 1, -e.clientY/H()*2 + 1); ray.setFromCamera(ptr, cam); ray.layers.enableAll(); return ray.intersectObjects(list, true).filter(h => h.object.isMesh); }
 function ownerOf(o){ while (o && !picks.includes(o)) o = o.parent; return o; }
 const cv = renderer.domElement;
 cv.addEventListener('pointerdown', e => { dragging = {x:e.clientX, y:e.clientY}; moved = 0; vy = 0; cv.setPointerCapture(e.pointerId); if (state === 'letter') LS.down(); });
