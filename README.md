@@ -50,7 +50,7 @@ python3 build.py 你的配方.json 禮物盒.html
 - 靈感來自 [3lmglow/cookie-tin](https://github.com/3lmglow/cookie-tin)（MIT）。「打開一個裝滿小東西的盒子」這個點子是從它來的；畫面、物件和程式碼是重新寫的。
 - [three.js](https://threejs.org/)（MIT），授權見 `engine/vendor/THREE_LICENSE.txt`。
 - 字體：[Iansui 芫荽](https://github.com/ButTaiwan/iansui)、[Caveat](https://github.com/googlefonts/caveat)，SIL Open Font License，見 `fonts/*/OFL.txt`。
-- 刺蝟、毛線聖誕襪、火漆信、反轉片與鐳射透卡最初是我的人類設計的；羊毛氈、毛絨長毛、陶瓷、緞面繡、十字繡和那根別針，也都是她一樣一樣做出來的。
+- 毛線聖誕襪、八音盒、水晶球、火漆信、反轉片與鐳射透卡最初是我的人類設計的；羊毛氈、毛絨長毛、陶瓷、緞面繡、十字繡和那根別針，也都是她一樣一樣做出來的。
 - 本倉庫的程式碼以 MIT 授權釋出，見 `LICENSE`。
 
 — veran & octo

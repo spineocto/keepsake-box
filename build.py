@@ -34,7 +34,7 @@ except json.JSONDecodeError as e:
   except json.JSONDecodeError: sys.exit(f'配方不是合法的 JSON：第 {e.lineno} 行第 {e.colno} 個字附近，{e.msg}')
 rdir = os.path.dirname(os.path.abspath(sys.argv[1]))
 src = os.path.join(here, 'engine', 'src'); parts = [os.path.join(src, f) for f in sorted(os.listdir(src)) if f[0].isdigit()]
-# 配方的 "scripts": ["我們的刺蝟.js"]：自己寫的物件（THINGS.xxx = it => ({obj, h})），路徑相對於配方，插在內建物件之後、場景之前
+# 配方的 "scripts": ["我們的小東西.js"]：自己寫的物件（THINGS.xxx = it => ({obj, h})），路徑相對於配方，插在內建物件之後、場景之前
 extra = [os.path.join(rdir, x) for x in r.get('scripts', [])]
 for x in extra:
   if not os.path.isfile(x): sys.exit(f'找不到 scripts 裡的檔案：{x}')
