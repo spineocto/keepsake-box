@@ -41,7 +41,13 @@
     "material": "stamped",    // kraft 牛皮紙 | crumpled 揉過的牛皮紙 | stamped 手蓋印章 | washi 和紙 | card 霧面卡紙 | linen 亞麻布 | velvet 絨布
     "color": "#94775a",
     "stamp": {"shapes": ["star", "snowflake"], "ink": "#f4ead8", "spacing": 0.8, "size": 1.25}
-    // shapes 可放 star snowflake heart dot moon tree flower sparkle，也可以直接放字："6"、"魚"
+    // shapes 可放 star snowflake heart dot moon tree flower sparkle，也可以直接放字："6"、"魚"，
+    // 或自己畫一個印章：{"svg": "<svg viewBox='0 0 100 100'>…</svg>"}。只蓋「填滿的形狀」（path / circle / ellipse / rect / polygon），
+    // 畫粗粗的一色剪影就好，不要線條、不要小字：印章很小，細節會糊。只有 material 是 stamped 時才會蓋
+  },
+  "lining": {                 // 盒子內壁的襯紙（不寫：有 colors.lining 就是小星點，都沒有就是牛皮原色）
+    "style": "stamp",         // kraft 牛皮原色 | plain 純色 | stars 小星點 | stamp 印章（跟包裝紙用同一套 shapes，也可以自己寫 shapes）
+    "color": "#8fb0d8", "ink": "#f2f6fb"
   },
   "box": {"fit": 0.86},       // 盒子大小倍率，東西少就調小，盒子才不空
 

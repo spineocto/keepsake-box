@@ -14,13 +14,17 @@ const kraftIn = new THREE.MeshStandardMaterial({map:kraftTex(mixHex(PAL.box, '#f
 const PETAL = !!(R.box && R.box.open === 'petal');
 // 沒有烘焙擺法時自動排成一窩（R.layout:false 退回舊的格子）。先放一個空陣列，後面量好每件東西的大小再填
 const AUTO = !PETAL && !Array.isArray(R.layout) && R.layout !== false; if (AUTO) R.layout = [];
-// 盒內襯紙：可選 colors.lining，小星點印花
-const liningM = PAL.lining ? new THREE.MeshStandardMaterial({roughness:.92, map:canvasTex(512, 512, (g, w, h) => { const r = rnd(31); g.fillStyle = PAL.lining; g.fillRect(0, 0, w, h);
+// 盒內襯紙：R.lining = {style: "kraft" 牛皮原色 | "plain" 純色 | "stars" 小星點 | "stamp" 印章, color, ink, shapes, spacing, size}
+// 不寫 R.lining：有 colors.lining 就是小星點（舊寫法），都沒有就是牛皮原色
+const LN = R.lining === false ? {style:'kraft'} : Object.assign({}, typeof R.lining === 'string' ? {style:R.lining} : (R.lining || {}));
+if (!LN.style) LN.style = PAL.lining || LN.color ? 'stars' : 'kraft'; const LC = LN.color || PAL.lining || '#a996c9', LI = LN.ink || PAL.liningInk || 'rgba(255,250,240,.55)';
+const liningM = LN.style === 'kraft' ? null : new THREE.MeshStandardMaterial({roughness:.92, map:canvasTex(512, 512, (g, w, h) => { const r = rnd(31); g.fillStyle = LC; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 9000; i++){ g.fillStyle = `rgba(255,255,255,${r()*.05})`; g.fillRect(r()*w, r()*h, 1 + r()*3, 1); }
-  const ink = PAL.liningInk || 'rgba(255,250,240,.55)'; g.fillStyle = ink; g.strokeStyle = ink;
-  for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++){ const x = (i + (j % 2)*.5 + (r() - .5)*.25)*w/8, y = (j + .5 + (r() - .5)*.25)*h/8, s = 5 + r()*4;
+  g.fillStyle = LI; g.strokeStyle = LI;
+  if (LN.style === 'stars') for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++){ const x = (i + (j % 2)*.5 + (r() - .5)*.25)*w/8, y = (j + .5 + (r() - .5)*.25)*h/8, s = 5 + r()*4;
     if ((i + j) % 3){ g.beginPath(); for (let k = 0; k < 8; k++){ const a = k*Math.PI/4, rr = k % 2 ? s*.32 : s; g.lineTo(x + Math.cos(a)*rr, y + Math.sin(a)*rr); } g.closePath(); g.fill(); }
-    else { g.beginPath(); g.arc(x, y, 1.8, 0, 7); g.fill(); } } }, [2.2, 1.2])}) : null;
+    else { g.beginPath(); g.arc(x, y, 1.8, 0, 7); g.fill(); } }
+  if (LN.style === 'stamp') stampLayer(g, w, h, 512/2.2, {shapes:LN.shapes || (R.wrap && R.wrap.stamp && R.wrap.stamp.shapes) || ['star'], ink:LI, spacing:LN.spacing || .5, size:LN.size || .7}, 37); }, [2.2, 1.2])});
 const boxG = new THREE.Group(); scene.add(boxG);
 if (!PETAL){
 boxG.add(mesh(wrappedPart(PW, BH, PD, 0, GH, {openTop:true}), [wEnd, wEnd, wTop, wTop, wSide, wSeam]));

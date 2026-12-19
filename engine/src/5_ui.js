@@ -119,7 +119,7 @@ function inky(text, seed){ const r = rnd(seed), out = []; const units = String(t
     out.push(`<span class="c" style="transform:translate(${sx.toFixed(1)}px,${y.toFixed(1)}px) rotate(${rot.toFixed(1)}deg) scale(${sc.toFixed(2)});opacity:${op.toFixed(2)}">${u.replace(/[&<>]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;'})[c])}</span>`); }
   return out.join(''); }
 function stampMark(){ const c = document.createElement('canvas'); c.width = c.height = 140; const g = c.getContext('2d'), r = rnd(91), sh = ((R.wrap && R.wrap.stamp && R.wrap.stamp.shapes) || ['star'])[0];
-  g.translate(70, 70); g.fillStyle = g.strokeStyle = PAL.ribbon; g.globalAlpha = .9; if (STAMPS[sh]) STAMPS[sh](g, 50); else { g.font = `110px ${FONT_LAT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sh, 0, 0); }
+  g.translate(70, 70); g.fillStyle = g.strokeStyle = PAL.ribbon; g.globalAlpha = .9; drawStamp(g, sh, 50);
   g.globalCompositeOperation = 'destination-out'; for (let q = 0; q < 260; q++){ g.globalAlpha = r()*.85; g.fillRect((r() - .5)*130, (r() - .5)*130, 1 + r()*4, 1 + r()*3); } return c.toDataURL(); }
 function showLetter(){ const Lr = R.letter || {}; const esc = s => String(s || '').replace(/[&<>]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;'})[c]); const HM = Lr.paper !== 'ruled';
   sheet.classList.toggle('hm', HM); if (HM) hmPaper(); let sd = 300; const T = t => HM ? inky(t, sd++) : esc(t).replace(/\n/g, '<br>'), tilt = () => HM ? ` style="transform:rotate(${((Math.sin(sd*7.3))*.35).toFixed(2)}deg) translateX(${(Math.sin(sd*3.1)*3).toFixed(1)}px)"` : '';

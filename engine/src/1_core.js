@@ -206,11 +206,34 @@ const STAMPS = {
   moon:(g, s) => { g.beginPath(); g.arc(0, 0, s*.85, .5, Math.PI*2 - .5 + Math.PI/2); g.arc(s*.38, -s*.18, s*.62, Math.PI*2 - .3 + Math.PI/2, .7, true); g.fill(); },
   tree:(g, s) => { g.beginPath(); g.moveTo(0, -s); g.lineTo(s*.62, s*.55); g.lineTo(-s*.62, s*.55); g.closePath(); g.fill(); g.fillRect(-s*.1, s*.5, s*.2, s*.38); },
   flower:(g, s) => { for (let k = 0; k < 5; k++){ const a = k*Math.PI*2/5; g.beginPath(); g.ellipse(Math.cos(a)*s*.48, Math.sin(a)*s*.48, s*.38, s*.26, a, 0, 7); g.fill(); } g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(0, 0, s*.17, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; } };
+// 自己畫的印章：{"svg": "<svg viewBox=…>…</svg>"}，一色的粗剪影（path / circle / ellipse / rect / polygon，填滿，不要細線），照原本的比例蓋
+const _svgStamps = new Map();
+function svgStamp(src){ if (_svgStamps.has(src)) return _svgStamps.get(src); let fn = null;
+  try { const doc = new DOMParser().parseFromString(src, 'image/svg+xml'), root = doc.documentElement, vb = (root.getAttribute('viewBox') || `0 0 ${root.getAttribute('width') || 100} ${root.getAttribute('height') || 100}`).split(/[\s,]+/).map(Number);
+    const paths = []; root.querySelectorAll('path,circle,ellipse,rect,polygon').forEach(el => { const p = new Path2D(), a = k => +el.getAttribute(k) || 0, t = el.tagName.toLowerCase();
+      if (t === 'path') p.addPath(new Path2D(el.getAttribute('d') || ''));
+      else if (t === 'circle') p.arc(a('cx'), a('cy'), a('r'), 0, Math.PI*2);
+      else if (t === 'ellipse') p.ellipse(a('cx'), a('cy'), a('rx'), a('ry'), 0, 0, Math.PI*2);
+      else if (t === 'rect') p.rect(a('x'), a('y'), a('width'), a('height'));
+      else { const pts = (el.getAttribute('points') || '').trim().split(/[\s,]+/).map(Number); for (let i = 0; i + 1 < pts.length; i += 2) i ? p.lineTo(pts[i], pts[i + 1]) : p.moveTo(pts[i], pts[i + 1]); p.closePath(); }
+      // transform（rotate / translate / scale / matrix）照抄
+      let m = new DOMMatrix(); for (let e = el; e && e !== root; e = e.parentElement){ const tr = e.getAttribute && e.getAttribute('transform'); if (tr) m = _svgMatrix(tr).multiply(m); }
+      const q = new Path2D(); q.addPath(p, m); paths.push(q); });
+    const big = Math.max(vb[2], vb[3]) || 100, cx = vb[0] + vb[2]/2, cy = vb[1] + vb[3]/2;
+    fn = (g, s) => { g.save(); const k = 2*s/big; g.scale(k, k); g.translate(-cx, -cy); paths.forEach(p => g.fill(p)); g.restore(); }; } catch (e) { fn = null; }
+  _svgStamps.set(src, fn); return fn; }
+function _svgMatrix(tr){ let m = new DOMMatrix(); const re = /(\w+)\s*\(([^)]*)\)/g; let x;
+  while ((x = re.exec(tr))){ const v = x[2].trim().split(/[\s,]+/).map(Number), f = x[1];
+    if (f === 'translate') m = m.translate(v[0] || 0, v[1] || 0); else if (f === 'scale') m = m.scale(v[0], v[1] ?? v[0]);
+    else if (f === 'rotate') m = v.length > 2 ? m.translate(v[1], v[2]).rotate(v[0]).translate(-v[1], -v[2]) : m.rotate(v[0]);
+    else if (f === 'matrix') m = m.multiply(new DOMMatrix(v)); } return m; }
+function drawStamp(g, sh, s){ const f = sh && typeof sh === 'object' && sh.svg ? svgStamp(sh.svg) : STAMPS[sh];
+  if (f) f(g, s); else { sh = String(sh); g.font = `${s*2.7}px ${/[^\x00-\x7f]/.test(sh) ? FONT_HAND : FONT_LAT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sh, 0, 0); } }
 function stampLayer(g, cw, ch, PX, st, seed){ const r = rnd(seed*7 + 3), sp = (st.spacing || .62)*PX, sz = (st.size || 1)*.13*PX, ink = st.ink || '#f4ead8', shapes = [].concat(st.shapes || ['star', 'snowflake']);
   let n = 0; for (let j = -1, y = -sp*.3; y < ch + sp; j++, y += sp*.87) for (let x = (j % 2 ? sp*.5 : 0) - sp*.4 + r()*sp*.2; x < cw + sp; x += sp){
     const px = x + (r() - .5)*sp*.3, py = y + (r() - .5)*sp*.3, sh = shapes[(n++ + (r() < .25 ? 1 : 0)) % shapes.length];
     g.save(); g.globalAlpha = .55 + r()*.4; g.fillStyle = g.strokeStyle = ink; g.translate(px, py); g.rotate((r() - .5)*.6); const s = sz*(.85 + r()*.35);
-    if (STAMPS[sh]) STAMPS[sh](g, s); else { g.font = `${s*2.7}px ${/[^\x00-\x7f]/.test(sh) ? FONT_HAND : FONT_LAT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sh, 0, 0); }
+    drawStamp(g, sh, s);
     g.globalCompositeOperation = 'destination-out'; for (let q = 0; q < 60; q++){ g.globalAlpha = r()*.8; g.fillRect((r() - .5)*s*2.6, (r() - .5)*s*2.6, 1 + r()*s*.12, 1 + r()*s*.08); } g.restore(); } }
 // 外層包裝的材質預設：kraft 牛皮紙、crumpled 揉皺、stamped 印章紙（三種都有摺邊和接縫）；washi 和紙、card 霧面卡紙、linen 亞麻布、velvet 絲絨（整片平鋪）
 const WRAP_DEF = {kraft:'#94775a', crumpled:'#94775a', stamped:'#9a7b5c', washi:'#eee5d4', card:'#e9dcc8', linen:'#c9b89c', velvet:'#6c5884'};

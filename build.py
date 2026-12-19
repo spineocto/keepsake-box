@@ -57,6 +57,11 @@ mats = {'clay', 'toy', 'felt', 'crochet', 'wood', 'plush'} | set(re.findall(r'CR
 img = lambda v: isinstance(v, str) and (v.startswith('data:') or '://' in v or v.startswith('/') or '.' in v[-6:])
 _w = r.get('wrap') or {}
 if _w.get('stamp') and (_w.get('material') or 'kraft') != 'stamped': warn(f'wrap.stamp 只有 wrap.material 是 "stamped" 時才會蓋上去，現在是「{_w.get("material") or "kraft"}」，印章不會出現')
+for sh in (((r.get('wrap') or {}).get('stamp') or {}).get('shapes') or []) + ((r.get('lining') or {}).get('shapes') or [] if isinstance(r.get('lining'), dict) else []):
+  if isinstance(sh, dict):
+    sv = sh.get('svg') or ''
+    if not sv.strip().startswith('<svg'): warn('自畫印章要寫成 {"svg": "<svg viewBox=…>…</svg>"}')
+    elif 'fill="none"' in sv: warn('自畫印章只會把形狀「填滿」蓋上去，fill="none" 的線條不會出現；畫粗粗的一色剪影')
 for sh in ((r.get('wrap') or {}).get('stamp') or {}).get('shapes') or []:
   if isinstance(sh, str) and re.fullmatch(r'[A-Za-z]{3,}', sh) and sh not in stamps: warn(f'印章圖案「{sh}」不是內建圖案，會直接蓋成這幾個字母。內建的有：{", ".join(sorted(stamps))}')
 for i, it in enumerate(r.get('items', [])):
