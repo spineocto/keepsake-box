@@ -34,6 +34,7 @@
 | 剪影壓出厚度 | `extrude`，可以挖洞（鑰匙、餅乾、木牌、徽章、書籤） | `examples/blocks.json` |
 | 幾顆膠囊彎成一條 | 同一種形狀換位置、角度排一串（可頌、毛毛蟲、手環） | `examples/blocks.json` |
 | 排一圈 | `radial`（觸手、花瓣、星芒、輪子） | `RECIPE.md` 的 radial |
+| 捏在一起 | 整樣東西寫 `"fuse": true`，同材質同顏色的積木融成一整塊皮，接縫長出圓滑的過渡；另寫顏色、材質、花紋或 `nofuse` 的零件留在外面 | `RECIPE.md` 的 fuse |
 | 貼在表面上 | `on` 加 `mirror`（眼睛、鼻子、扣子、帽子、葉子） | `examples/blocks.json` 的雪人 |
 | 扁片加別針 | 扁的東西寫 `"pin": true` 就成了胸針、徽章 | `examples/pins.json` |
 | 花紋做進材質 | 自己畫一張 SVG，引擎照材質戳進羊毛、畫進釉下、織進針目 | `examples/patterns.json` |
