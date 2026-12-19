@@ -100,7 +100,7 @@
   // 轉一圈的側面線：每段切細（不超過 .03），表面才圓順、浸釉線才畫得出彎
   // 預設把點連成圓順的曲線（花瓶、碗）；"smooth": false 就照直線連（有稜有角的東西）
   const latheProf = p => { let src = (p.profile || [[0, 0], [.4, 0], [.4, .6], [0, .6]]).map(([r, y]) => [Math.max(0, r), y]);
-    if (p.smooth !== false && src.length > 2){ const c = new THREE.CatmullRomCurve3(src.map(([r, y]) => new THREE.Vector3(r, y, 0)), false, 'centripetal'), L = c.getLength(); src = c.getSpacedPoints(Math.max(8, Math.ceil(L/.03))).map(v => [Math.max(0, v.x), v.y]); }
+    if (p.smooth !== false && src.length > 2){ const c = new THREE.CatmullRomCurve3(src.map(([r, y]) => new THREE.Vector3(r, y, 0)), false, 'centripetal'), L = c.getLength(); src = c.getSpacedPoints(Math.max(8, Math.ceil(L/(p._hi ? .012 : .03)))).map(v => [Math.max(0, v.x), v.y]); }
     // 壁厚 wall：只畫外面那條線，內壁和口自己長出來（杯子、花瓶、碗才看得進去）
     if (p.wall){ const w = p.wall, y0 = Math.min(...src.map(q => q[1])), top = src[src.length - 1], inner = [];
       for (let i = src.length - 1; i >= 0; i--){ const [r, y] = src[i]; if (y < y0 + w) break; inner.push([Math.max(0, r - w), y]); }
