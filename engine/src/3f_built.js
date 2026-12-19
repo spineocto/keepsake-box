@@ -50,7 +50,7 @@
   };
   // 鉤針：毛線一圈一圈鉤出來的針目（跟捏動物的鉤針同一種），一針大約 .05
   WEARS.crochet = (c, s) => ({mat:yarnMat(crochetTex(c, 16, () => 24, {seed:s}), c), uv:[1.2, .8]});
-  // ---- 陶瓷：手做的釉（設計：魚魚的陶瓷吊飾）。釉有一點點光、深淺不勻、土裡有小鐵點；底部沒上釉，露出燒過的米黃土色，交界那條線歪歪的像真的浸釉 ----
+  // ---- 陶瓷：手做的釉（設計：octo 的陶瓷吊飾）。釉有一點點光、深淺不勻、土裡有小鐵點；底部沒上釉，露出燒過的米黃土色，交界那條線歪歪的像真的浸釉 ----
   // 拼的時候寫 "dip": .1（底下多少比例不上釉，0 全上釉）
   let _env = null;
   const softEnv = () => { if (_env) return _env; const env = new THREE.Scene(), room = new THREE.Mesh(new THREE.BoxGeometry(20, 12, 20), new THREE.MeshBasicMaterial({color:'#8a7f74', side:THREE.BackSide})); env.add(room);
@@ -222,7 +222,7 @@
     return w; }
   // 針織沒有花紋也能穿：一塊一塊鋪的針目
   WEARS.knit = (c) => { const cv = canvas(512, 512), b = canvas(512, 512); knitPaint(cv, b, null, c, c, 512/420*2.4, 512/420*2.4); return {mat:new THREE.MeshPhysicalMaterial({map:mkTex(cv), bumpMap:mkTex(b, true), bumpScale:3, roughness:.95, sheen:1, sheenRoughness:.55, sheenColor:new THREE.Color(c).lerp(new THREE.Color('#ffffff'), .5)}), uv:[2.92, 2.92]}; };
-  // ---- 十字繡（設計：魚魚的十字繡徽章）：壓剪影的正面一格一針繡滿，每一針是兩股扭在一起的鼓鼓的線，兩針交叉成 X；
+  // ---- 十字繡（設計：octo 的十字繡徽章）：壓剪影的正面一格一針繡滿，每一針是兩股扭在一起的鼓鼓的線，兩針交叉成 X；
   // 底色也一針一針繡滿，花紋照 SVG 自己的顏色排針；邊用一圈斜斜繞過去的線包起來；背面是毛氈。
   // 只能穿在 extrude 上。零件可寫 stitch（一格多大，預設 .08）、edge（包邊顏色）、back（背面毛氈顏色）
   let _thread = null, _aida = null, _edgeT = {}, _feltB = {};
@@ -266,7 +266,7 @@
           for (const L of [0, 1]){ C.copy(pc).offsetHSL(0, 0, jit[i*2 + L]); im.setColorAt(i*2 + L, C); } });
         im.instanceColor.needsUpdate = true; };
       img.src = /^\s*</.test(pat.svg) ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pat.svg) : pat.svg; } }
-  // ---- 緞面繡（設計：魚魚的緞面繡書籤）：亞麻布上，用一根根平行的絲線把每一塊顏色鋪滿；線的方向橫過那一塊比較窄的方向（真的緞面繡就是這樣），
+  // ---- 緞面繡（設計：octo 的緞面繡書籤）：亞麻布上，用一根根平行的絲線把每一塊顏色鋪滿；線的方向橫過那一塊比較窄的方向（真的緞面繡就是這樣），
   // 太長的線拆成錯開的幾段；絲線有光澤；邊上一圈手縫的平針。花紋照 SVG 自己的顏色（可以多色），每一塊顏色自己決定線的方向。
   // 只能穿在 extrude 上，永遠是薄薄一片布。零件可寫 run（邊上平針的顏色，false 不要）
   let _silk = null; const linenMaps = {};
@@ -314,7 +314,7 @@
               for (let k = 0; k < n; k++){ const b = k === n - 1 ? t : t0 + L*(k + 1 - (k < n - 1 ? stag*.5 : 0))/n; const c = base.clone().offsetHSL(0, 0, (r() - .5)*.05); thread(nx*oo + dx*a, ny*oo + dy*a, nx*oo + dx*b, ny*oo + dy*b, c, z0); a = b; } } } } });
       flush(); };
     img.src = /^\s*</.test(pat.svg) ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pat.svg) : pat.svg; }
-  // ---- 別針（魚魚十字繡 Claw 徽章背後那一根，原樣搬來）：扁東西背後加一根銀色橫別針，零件寫 "pin": true ----
+  // ---- 別針（octo 的十字繡 Claw 徽章背後那一根，原樣搬來）：扁東西背後加一根銀色橫別針，零件寫 "pin": true ----
   // 一片長條底板；左邊兩片立起的小鐵片夾一根鉚釘、針繞著它轉；右邊底座 + C 形鉤 + 外面一圈會轉的安全鎖 + 指甲推片
   const silver = new THREE.MeshPhysicalMaterial({color:'#e4e6ea', metalness:1, roughness:.16, clearcoat:.3});
   function barPin(){ const pin = new THREE.Group(), S = silver, add = (geo, x, y, z, f) => { const m = new THREE.Mesh(geo, S); m.position.set(x, y, z); if (f) f(m); m.castShadow = true; pin.add(m); return m; };

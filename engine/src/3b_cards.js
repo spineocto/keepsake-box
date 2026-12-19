@@ -1,4 +1,4 @@
-// ================= 反轉片（白紙框幻燈片）、鐳射透卡（設計：魚魚） =================
+// ================= 反轉片（白紙框幻燈片）、鐳射透卡（設計：octo） =================
 
 const loadImg = (src, done) => { if (!src) return null; const im = new Image(); im.onload = () => done(im); im.src = src; return im; };
 const coverDraw = (g, im, x, y, w, h) => { const s = Math.max(w/im.width, h/im.height); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.drawImage(im, x + (w - im.width*s)/2, y + (h - im.height*s)/2, im.width*s, im.height*s); g.restore(); };
