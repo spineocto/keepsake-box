@@ -48,6 +48,14 @@
     toy: (c, s) => { const m = plushMat(plushTex(c, s), c); m.bumpMap = pileBump().clone(); m.bumpMap.repeat.set(6, 3); m.bumpMap.needsUpdate = true;
       return {mat:m, dress:(mm) => edgeFuzz(mm, c, {len:.035, layers:8, rep:[30, 15]}), uv:[3.2, 1.6]}; },
   };
+  // ---- 金屬（底子是魚魚十字繡徽章背後那根別針的銀）：真的金屬，顏色就是金屬本身的顏色（銀 #e4e6ea、金 #e2c27a、黃銅 #c9a25a、紅銅 #c98a62）
+  // 表面有很細的手磨髮絲紋和幾道淺刮痕，邊緣反著柔柔的光；花紋是刻進去的（顏色變暗、往下凹一點）
+  const metalTex = (col, seed) => canvasTex(512, 512, (g, w, h) => { const r = rnd(seed*3 + 9); g.fillStyle = col; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 900; i++){ const y = r()*h, x = r()*w, l = 40 + r()*200; g.strokeStyle = r() < .5 ? 'rgba(255,255,255,.07)' : 'rgba(30,30,40,.06)'; g.lineWidth = .6 + r()*.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + (r() - .5)*1.5); g.stroke(); g.beginPath(); g.moveTo(x - w, y); g.lineTo(x - w + l, y); g.stroke(); }
+      for (let i = 0; i < 14; i++){ g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = .7; const x = r()*w, y = r()*h, a = r()*6.3, l = 10 + r()*40; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a)*l, y + Math.sin(a)*l); g.stroke(); } });
+  const metalBump = canvasTex(512, 512, (g, w, h) => { const r = rnd(41); g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1400; i++){ const y = r()*h, x = r()*w, l = 30 + r()*220; g.strokeStyle = r() < .5 ? 'rgba(160,160,160,.35)' : 'rgba(96,96,96,.35)'; g.lineWidth = .7; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y); g.stroke(); g.beginPath(); g.moveTo(x - w, y); g.lineTo(x - w + l, y); g.stroke(); } });
+  metalBump.colorSpace = THREE.NoColorSpace;
+  WEARS.metal = (c, s) => ({mat:new THREE.MeshPhysicalMaterial({color:'#ffffff', map:metalTex(c, s), bumpMap:metalBump, bumpScale:.25, metalness:1, roughness:.2, clearcoat:.3, clearcoatRoughness:.25, envMap:softEnv(), envMapIntensity:1}), uv:[1.6, 1.6]});
   // 鉤針：毛線一圈一圈鉤出來的針目（跟捏動物的鉤針同一種），一針大約 .05
   WEARS.crochet = (c, s) => ({mat:yarnMat(crochetTex(c, 16, () => 24, {seed:s}), c), uv:[1.2, .8]});
   // ---- 陶瓷：手做的釉（設計：魚魚的陶瓷吊飾）。釉有一點點光、深淺不勻、土裡有小鐵點；底部沒上釉，露出燒過的米黃土色，交界那條線歪歪的像真的浸釉 ----
@@ -196,7 +204,7 @@
   const mkTex = (c, data) => { const t = new THREE.CanvasTexture(c); t.colorSpace = data ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   // 一個零件專屬的衣服：底先畫好，SVG 載進來以後再把圖案做進去
-  function wearAtlas(name, col, seed, A, pat){ const W = Math.min(2048, Math.max(256, Math.round(A.Wu*420))), H = Math.min(2048, Math.max(128, Math.round(W*A.Hu/A.Wu))), c = canvas(W, H), ink = (pat && pat.ink) || '#f6efe2';
+  function wearAtlas(name, col, seed, A, pat){ const W = Math.min(2048, Math.max(256, Math.round(A.Wu*420))), H = Math.min(2048, Math.max(128, Math.round(W*A.Hu/A.Wu))), c = canvas(W, H), ink = (pat && pat.ink) || (name === 'metal' ? mixC(col, '#2a2622', .65) : '#f6efe2');
     let w, bump = null;
     if (name === 'felt'){ heather(c.getContext('2d'), W, H, col, 1201 + seed, W*H/(1024*512)*1.8); const mat = CRITTER_MATS.felt.make(col, seed); mat.map = mkTex(c); const bm = mat.bumpMap.clone(); bm.repeat.set(A.Wu/3.2, A.Hu/1.6); bm.needsUpdate = true; mat.bumpMap = bm;
       w = {mat, dress:(m, p) => { const before = p.children.length; CRITTER_MATS.felt.dress(m, p, col); p.children.slice(before).forEach(s => { if (s.material && s.material.alphaMap) s.material.map = mat.map; }); }}; }
@@ -216,7 +224,7 @@
         else { const [x, y, ww, hh] = A.rect(pat.at, pat.size); mg.drawImage(im, x*W, y*H, ww*W, hh*H); }
         if (name === 'felt') feltInk(c, mask, col, ink);
         else if (name === 'knit') knitPaint(c, bump, mask, col, ink, A.Wu, A.Hu);
-        else blendInk(c, bump, mask, ink, name === 'ceramic' ? {amt:.94, blur:1.8, height:150, outline:true} : name === 'wood' ? {burn:true, amt:.9, blur:1, height:90} : name === 'toy' ? {amt:.97, blur:.6, height:190} : {amt:.94, blur:1.4, height:175});
+        else blendInk(c, bump, mask, ink, name === 'ceramic' ? {amt:.94, blur:1.8, height:150, outline:true} : name === 'wood' ? {burn:true, amt:.9, blur:1, height:90} : name === 'toy' ? {amt:.97, blur:.6, height:190} : name === 'metal' ? {amt:.75, blur:.7, height:40} : {amt:.94, blur:1.4, height:175});
         w.mat.map.needsUpdate = true; if (bump && w.mat.bumpMap && w.mat.bumpMap.image === bump) w.mat.bumpMap.needsUpdate = true; };
       im.src = /^\s*</.test(pat.svg) ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pat.svg) : pat.svg; }
     return w; }
@@ -405,7 +413,7 @@
         // 轉一圈和球：貼圖沿著一圈鋪，一圈剛好整數格，接得起來，也不會有盒子投影的接縫
         const A2 = atlasOf(p, geo), uv = geo.attributes.uv, nu = Math.max(1, Math.round(A2.Wu/W.uv[0])), nv = A2.Hu/W.uv[1]; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i)*nu, uv.getY(i)*nv); }
       else geo = boxUV(geo, typeof W.uv === 'function' ? W.uv(R) : W.uv); if (W.tube) geo.type = 'TubeGeometry';
-      const kn = knobsOf(p, o); let mt = tune(W.mat, kn, pc); if (!A && ['clay', 'wood', 'ceramic'].includes(mn) && mt.map) mt = triplanar(mt, W.uv[0]); const m = mesh(geo, mt); m.userData.wear = W; m.userData.knobs = kn; m.userData.shape = p.shape; m.userData.part = p;
+      const kn = knobsOf(p, o); let mt = tune(W.mat, kn, pc); if (!A && ['clay', 'wood', 'ceramic', 'metal'].includes(mn) && mt.map) mt = triplanar(mt, W.uv[0]); const m = mesh(geo, mt); m.userData.wear = W; m.userData.knobs = kn; m.userData.shape = p.shape; m.userData.part = p;
       if (mn === 'crossstitch' && p.shape === 'extrude') crossStitch(m, p, pc);
       if (mn === 'satin' && p.shape === 'extrude') satinStitch(m, p, pc);
       if (p.pin && p.shape === 'extrude') addPin(m);
