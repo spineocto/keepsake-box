@@ -79,13 +79,13 @@ for i, it in enumerate(r.get('items', [])):
     for m in ms:
       if m and m not in mats: warn(f'{nm} 的材質「{m}」不存在，會變成黏土。可用的有：{", ".join(sorted(mats))}')
   if k == 'built':
-    shapes = {'sphere', 'box', 'capsule', 'cylinder', 'cone', 'torus', 'lathe', 'extrude', 'cord'}
+    shapes = {'sphere', 'box', 'capsule', 'cylinder', 'cone', 'torus', 'lathe', 'extrude'}
     ps = it.get('parts') or []
     if not ps: warn(f'{nm} 沒有 parts，會是空的')
     for j, p in enumerate(ps):
       if p.get('shape') and p['shape'] not in shapes: warn(f'{nm} 的 parts[{j}] 形狀「{p["shape"]}」不存在，會變成球。可用的有：{", ".join(sorted(shapes))}')
       m = p.get('material') or it.get('material')
-      if m and m not in ('clay', 'wood', 'felt', 'plush', 'toy', 'knit', 'ceramic', 'crossstitch', 'satin', 'crochet', 'metal', 'leather', 'suede', 'twine'): warn(f'{nm} 的 parts[{j}] 材質「{m}」積木還不能穿，會變成黏土。可用的有：ceramic, clay, crochet, crossstitch, felt, leather, metal, satin, suede, twine, knit, plush, toy, wood')
+      if m and m not in ('clay', 'wood', 'felt', 'plush', 'toy', 'knit', 'ceramic', 'crossstitch', 'satin', 'crochet', 'metal', 'leather', 'suede'): warn(f'{nm} 的 parts[{j}] 材質「{m}」積木還不能穿，會變成黏土。可用的有：ceramic, clay, crochet, crossstitch, felt, leather, metal, satin, suede, knit, plush, toy, wood')
       pt = p.get('pattern')
       if pt:
         if not pt.get('svg'): warn(f'{nm} 的 parts[{j}] 有 pattern 但沒有 svg')

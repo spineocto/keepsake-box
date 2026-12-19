@@ -203,7 +203,7 @@
       const A = at(x, y); if (A === at(x2, y2)) continue; fiber(g, x, y, l, a, A ? ci[r()*5 | 0] : cb[r()*5 | 0], .45 + r()*.4, .7 + r()*.9); } g.globalAlpha = 1; }
   const mkTex = (c, data) => { const t = new THREE.CanvasTexture(c); t.colorSpace = data ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-  // ---- 皮革（可頌抽的質感，octo 驗過）：荔枝紋顆粒（中心亮、邊緣暗的細胞格）＋毛孔＋斑駁＋摺痕，油光靠 clearcoat。只給底色，深淺都用透明疊色 ----
+  // ---- 皮革（設計：octo）：荔枝紋顆粒（中心亮、邊緣暗的細胞格）＋毛孔＋斑駁＋摺痕，油光靠 clearcoat。只給底色，深淺都用透明疊色 ----
   const leatherMaps = (col, seed) => { const S = 512, r = rnd(seed*5 + 3), cv = canvas(S, S), bv = canvas(S, S), g = cv.getContext('2d'), b = bv.getContext('2d');
     g.fillStyle = col; g.fillRect(0, 0, S, S); b.fillStyle = '#8c8c8c'; b.fillRect(0, 0, S, S);
     for (let i = 0; i < 46; i++){ const x = r()*S, y = r()*S, rr = 40 + r()*130, gr = g.createRadialGradient(x, y, 0, x, y, rr);
@@ -223,21 +223,7 @@
       g.strokeStyle = 'rgba(255,242,222,.07)'; g.beginPath(); g.moveTo(x, y + 1.6); g.quadraticCurveTo(cx, cy + 1.6, ex, ey + 1.6); g.stroke();
       b.strokeStyle = 'rgba(50,50,50,.4)'; b.lineWidth = 1.2; b.beginPath(); b.moveTo(x, y); b.quadraticCurveTo(cx, cy, ex, ey); b.stroke(); }
     return {map:mkTex(cv), bump:mkTex(bv, true)}; };
-  WEARS.leather = (c, s) => { const t = leatherMaps(c, s); return {mat:new THREE.MeshPhysicalMaterial({color:'#ffffff', map:t.map, bumpMap:t.bump, bumpScale:.9, roughness:.54, metalness:0, clearcoat:.22, clearcoatRoughness:.42, sheen:.28, sheenColor:new THREE.Color(c).lerp(new THREE.Color('#ffffff'), .4), sheenRoughness:.65, envMap:softEnv(), envMapIntensity:.35}), uv:[1.7, 1.7], flat:.34}; };
-  // ---- 皮革 B（試的，給 octo 對照）：不規則的多邊形細胞（Voronoi），小一點，主要靠凹凸，顏色只在縫裡壓暗一點 ----
-  const leatherMapsB = (col, seed) => { const S = 512, r = rnd(seed*5 + 9), cv = canvas(S, S), bv = canvas(S, S), g = cv.getContext('2d'), b = bv.getContext('2d');
-    g.fillStyle = col; g.fillRect(0, 0, S, S);
-    for (let i = 0; i < 46; i++){ const x = r()*S, y = r()*S, rr = 40 + r()*130, gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, r() < .5 ? 'rgba(45,26,12,.10)' : 'rgba(255,236,210,.07)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr*2, rr*2); }
-    const G = 40, cs = S/G, P = []; for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) P.push([(i + .15 + r()*.7)*cs, (j + .15 + r()*.7)*cs]);
-    const ci = g.getImageData(0, 0, S, S), bi = b.createImageData(S, S), c = ci.data, d = bi.data;
-    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++){ const gx = Math.floor(x/cs), gy = Math.floor(y/cs); let f1 = 1e9, f2 = 1e9;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ const ix = (gx + dx + G) % G, iy = (gy + dy + G) % G, q = P[iy*G + ix], px = q[0] + (gx + dx - ix)*cs, py = q[1] + (gy + dy - iy)*cs, dd = Math.hypot(x - px, y - py); if (dd < f1){ f2 = f1; f1 = dd; } else if (dd < f2) f2 = dd; }
-      const e = Math.min(1, (f2 - f1)/(cs*.35)), dome = Math.sqrt(e), k = (y*S + x)*4, v = 70 + dome*120; d[k] = d[k + 1] = d[k + 2] = v; d[k + 3] = 255;
-      const dk = (1 - e)*.14; c[k] *= 1 - dk; c[k + 1] *= 1 - dk*1.05; c[k + 2] *= 1 - dk*1.1; }
-    g.putImageData(ci, 0, 0); b.putImageData(bi, 0, 0);
-    for (let i = 0; i < 14000; i++){ const x = r()*S, y = r()*S; g.fillStyle = r() < .55 ? 'rgba(42,24,11,.12)' : 'rgba(255,238,214,.07)'; g.fillRect(x, y, 1, 1); if (i % 2){ b.fillStyle = 'rgba(40,40,40,.3)'; b.fillRect(x, y, 1, 1); } }
-    return {map:mkTex(cv), bump:mkTex(bv, true)}; };
-  WEARS.leatherb = (c, s) => { const t = leatherMapsB(c, s); return {mat:new THREE.MeshPhysicalMaterial({color:'#ffffff', map:t.map, bumpMap:t.bump, bumpScale:.7, roughness:.54, metalness:0, clearcoat:.22, clearcoatRoughness:.42, sheen:.28, sheenColor:new THREE.Color(c).lerp(new THREE.Color('#ffffff'), .4), sheenRoughness:.65, envMap:softEnv(), envMapIntensity:.35}), uv:[1.1, 1.1], flat:.34}; };
+  WEARS.leather = (c, s) => { const t = leatherMaps(c, s); return {mat:new THREE.MeshPhysicalMaterial({color:'#ffffff', map:t.map, bumpMap:t.bump, bumpScale:.9, roughness:.54, metalness:0, clearcoat:.22, clearcoatRoughness:.42, sheen:.28, sheenColor:new THREE.Color(c).lerp(new THREE.Color('#ffffff'), .4), sheenRoughness:.65, envMap:softEnv(), envMapIntensity:.35}), uv:[1.7, 1.7]}; };
   // ---- 麂皮（設計：octo，緞面繡書籤的麂皮帶）：翻毛的絨面，霧的，一塊塊順毛逆毛的深淺，sheen 讓轉的時候顏色跟著變 ----
   const suedeTex = (col, seed) => { const S = 512, r = rnd(seed*7 + 17), cv = canvas(S, S), g = cv.getContext('2d'); g.fillStyle = col; g.fillRect(0, 0, S, S);
     const blot = (x, y, rr, dark) => { for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]){ const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, rr); gr.addColorStop(0, dark ? 'rgba(40,22,10,.22)' : 'rgba(255,235,205,.16)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x + dx - rr, y + dy - rr, rr*2, rr*2); } };
@@ -252,48 +238,11 @@
     for (let i = 0; i < 16; i++){ const x = r()*S, y = r()*S, a = r()*6.283, l = 80 + r()*160, w = 30 + r()*60, dark = r() < .5; t.strokeStyle = dark ? 'rgba(30,16,6,.16)' : 'rgba(255,240,215,.13)'; t.lineWidth = w;
       for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]){ t.beginPath(); t.moveTo(x + ox, y + oy); t.quadraticCurveTo(x + ox + Math.cos(a)*l*.5 + (r() - .5)*40, y + oy + Math.sin(a)*l*.5 + (r() - .5)*40, x + ox + Math.cos(a)*l, y + oy + Math.sin(a)*l); t.stroke(); } }
     g.filter = 'blur(14px)'; g.drawImage(tmp, 0, 0); g.filter = 'none'; };
-  const napRim = (mat, col) => { const L = new THREE.Color(col).lerp(new THREE.Color('#fff1dd'), .55); mat.onBeforeCompile = sh => { sh.uniforms.uNap = {value:L};
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uNap;').replace('#include <dithering_fragment>', 'float nr = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.2); gl_FragColor.rgb = mix(gl_FragColor.rgb, uNap*(0.55 + 0.45*dot(gl_FragColor.rgb, vec3(.6))), nr*0.55);\n#include <dithering_fragment>'); };
+  const napRim = (mat, col) => { const c0 = new THREE.Color(col), L = c0.clone().multiplyScalar(1.75).lerp(new THREE.Color('#fff1dd'), .12 + .2*(1 - c0.getHSL({}).l)); mat.onBeforeCompile = sh => { sh.uniforms.uNap = {value:L};
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uNap;').replace('#include <dithering_fragment>', 'float nr = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.2); gl_FragColor.rgb = mix(gl_FragColor.rgb, min(uNap, vec3(1.0))*(0.55 + 0.45*dot(gl_FragColor.rgb, vec3(.6))), nr*0.5);\n#include <dithering_fragment>'); };
     mat.customProgramCacheKey = () => 'nap'; return mat; };
   WEARS.suede = (c, s) => { const map = suedeTex(c, s); suedeBrush(map.image, s); map.needsUpdate = true;
-    return {mat:napRim(new THREE.MeshPhysicalMaterial({map, bumpMap:suedeBump, bumpScale:1.6, roughness:1, sheen:1, sheenColor:new THREE.Color(c).lerp(new THREE.Color('#fff4e6'), .6), sheenRoughness:.5}), c), uv:[1.4, 1.4], flat:.34}; };
-  // ---- 麻繩（設計：octo，陶瓷吊飾的黃麻繩）：一股一股順著走的黃麻纖維；做成 cord 時是三股真的扭在一起，表面翹著毛 ----
-  const fiberTex = (col, seed) => { const W = 256, H = 64, r = rnd(seed*3 + 21), cv = canvas(W, H), g = cv.getContext('2d'); g.fillStyle = col; g.fillRect(0, 0, W, H);
-    for (let i = 0; i < 520; i++){ const x = r()*W, y = r()*H, l = 25 + r()*70, d = r() < .5; g.strokeStyle = d ? `rgba(60,40,18,${.3 + r()*.35})` : `rgba(255,238,200,${.22 + r()*.33})`;
-      g.lineWidth = .8 + r()*1.8; for (const ox of [-W, 0]){ g.beginPath(); g.moveTo(x + ox, y); g.lineTo(x + ox + l, y + (r() - .3)*10); g.stroke(); } } return mkTex(cv); };
-  const fiberBump = canvasTex(256, 64, (g, w, h) => { const r = rnd(22); g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 380; i++){ const x = r()*w, y = r()*h, l = 25 + r()*70; g.strokeStyle = r() < .5 ? 'rgba(40,40,40,.5)' : 'rgba(210,210,210,.45)'; g.lineWidth = 1 + r()*2; for (const ox of [-w, 0]){ g.beginPath(); g.moveTo(x + ox, y); g.lineTo(x + ox + l, y + (r() - .3)*10); g.stroke(); } } }, null, true);
-  WEARS.twine = (c, s) => ({mat:new THREE.MeshStandardMaterial({map:fiberTex(c, s), bumpMap:fiberBump, bumpScale:2.2, roughness:1}), uv:[.28, .07], ply:3});
-  // ---- 繩子 cord：沿著 points 走的一條線。圓繩、扁帶（麂皮、皮革預設扁）、麻繩三股扭 ----
-  const cordCurve = p => new THREE.CatmullRomCurve3((p.points || [[0, 0, 0], [0, .5, 0]]).map(q => new THREE.Vector3(...q)), !!p.closed, 'centripetal');
-  function tubeAlong(curve, N, closed, sec, uvLen, out, vc, lace){ const fr = curve.computeFrenetFrames(N, closed), len = curve.getLength(), M = sec.length, p = new THREE.Vector3(), base = out.pos.length/3, F = [];
-    // 扁帶：寬的那面盡量朝前（octo 的 flatLace），轉彎、穿孔的地方自己翻過來；圓繩用一般的框架
-    if (lace){ const Z = new THREE.Vector3(0, 0, 1), t = new THREE.Vector3(), d = new THREE.Vector3(), w = new THREE.Vector3(1, 0, 0);
-      for (let i = 0; i <= N; i++){ curve.getTangentAt(Math.min(i/N, 1), t); d.crossVectors(t, Z); const dl = d.length(); if (d.dot(w) < 0) d.negate();
-        w.addScaledVector(t, -w.dot(t)).normalize(); if (dl > .05){ d.normalize(); w.lerp(d, .35*Math.min(1, dl)).addScaledVector(t, -w.dot(t)).normalize(); }
-        F.push([w.clone(), new THREE.Vector3().crossVectors(t, w).normalize()]); }
-      // 閉起來的帶子：頭尾的轉向不一定對得上，把差的角度平均分到整圈，接口才合得起來
-      if (closed){ curve.getTangentAt(0, t); const a0 = F[0][0], aN = F[N][0], ang = Math.atan2(new THREE.Vector3().crossVectors(aN, a0).dot(t), aN.dot(a0)), q = new THREE.Quaternion();
-        for (let i = 1; i <= N; i++){ curve.getTangentAt(Math.min(i/N, 1), t); q.setFromAxisAngle(t, ang*i/N); F[i][0].applyQuaternion(q); F[i][1].applyQuaternion(q); } } }
-    else for (let i = 0; i <= N; i++) F.push([fr.normals[i], fr.binormals[i]]);
-    for (let i = 0; i <= N; i++){ const u = i/N; curve.getPointAt(Math.min(u, 1), p); const [nn, bb] = F[i];
-      for (let j = 0; j <= M; j++){ const [sx, sy] = sec[j % M]; out.pos.push(p.x + nn.x*sx + bb.x*sy, p.y + nn.y*sx + bb.y*sy, p.z + nn.z*sx + bb.z*sy); out.uv.push(u*len/uvLen, j/M); if (vc) out.col.push(...vc); } }
-    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++){ const a = base + i*(M + 1) + j, b = a + 1, c = a + M + 1, d = c + 1; out.ind.push(a, b, c, b, d, c); }
-    // 繩頭收口：不閉合的兩端各封一片，不會看到空心
-    if (!closed) [0, N].forEach(i => { const c = out.pos.length/3; curve.getPointAt(i/N, p); out.pos.push(p.x, p.y, p.z); out.uv.push(i/N*len/uvLen, .5); if (vc) out.col.push(...vc);
-      for (let j = 0; j < M; j++){ const a = base + i*(M + 1) + j; i ? out.ind.push(c, a, a + 1) : out.ind.push(c, a + 1, a); } }); }
-  function cordGeo(p, W){ const curve = cordCurve(p), closed = !!p.closed, len = curve.getLength(), s = p.size || [.03], R = s[0], N = Math.max(48, Math.ceil(len*120));
-    const out = {pos:[], uv:[], ind:[], col:[]}, ring = (rx, ry, M, pw = 1) => Array.from({length:M}, (_, j) => { const a = j/M*Math.PI*2, c = Math.cos(a), sn = Math.sin(a); return [Math.sign(c)*Math.pow(Math.abs(c), pw)*rx, Math.sign(sn)*Math.pow(Math.abs(sn), pw > 1 ? 1 : .75)*ry]; });
-    let hairs = null;
-    if (W.ply && s[1] === undefined){ const PLY = W.ply, pr = R*.56, off = R*.48, pitch = R*7.5, fr = curve.computeFrenetFrames(N, closed), tints = [[1, 1, 1], [.94, .89, .81], [.97, .93, .86]], r = rnd(Math.floor(len*997) + 3);
-      for (let k = 0; k < PLY; k++){ const pts = []; for (let i = 0; i <= N; i++){ const t = i/N, q = curve.getPointAt(t), th = 2*Math.PI*t*len/pitch + k*2*Math.PI/PLY; pts.push(q.addScaledVector(fr.normals[i], Math.cos(th)*off).addScaledVector(fr.binormals[i], Math.sin(th)*off)); }
-        tubeAlong(new THREE.CatmullRomCurve3(pts, closed), N*2, closed, ring(pr, pr, 8), W.uv[0], out, tints[k % 3]); }
-      hairs = []; const d = new THREE.Vector3(), tg = new THREE.Vector3(), nh = Math.ceil(len*70*(p.hair ?? 1));
-      for (let i = 0; i < nh; i++){ const t = r(), n = Math.round(t*N), q = curve.getPointAt(t), a = r()*6.283; curve.getTangentAt(t, tg); d.copy(fr.normals[n]).multiplyScalar(Math.cos(a)).addScaledVector(fr.binormals[n], Math.sin(a));
-        const s0 = q.clone().addScaledVector(d, R*.85), s1 = s0.clone().addScaledVector(d, .015 + r()*.04).addScaledVector(tg, (r() - .5)*.05); hairs.push(s0.x, s0.y, s0.z, s1.x, s1.y, s1.z); } }
-    else { const T = s[1] ?? (W.flat ? R*W.flat : R), flat = T < R*.8; tubeAlong(curve, N, closed, flat ? ring(R, T, 16, .45) : ring(R, T, 12), Array.isArray(W.uv) ? W.uv[0] : .5, out, null, flat); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out.pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(out.uv, 2)); if (out.col.length) g.setAttribute('color', new THREE.Float32BufferAttribute(out.col, 3)); g.setIndex(out.ind); g.computeVertexNormals();
-    g.userData.hairs = hairs; return g; }
+    return {mat:napRim(new THREE.MeshPhysicalMaterial({map, bumpMap:suedeBump, bumpScale:1.6, roughness:1, sheen:1, sheenColor:new THREE.Color(c).multiplyScalar(1.5).lerp(new THREE.Color('#fff4e6'), .15), sheenRoughness:.5}), c), uv:[1.4, 1.4]}; };
   // 一個零件專屬的衣服：底先畫好，SVG 載進來以後再把圖案做進去
   function wearAtlas(name, col, seed, A, pat){ const W = Math.min(2048, Math.max(256, Math.round(A.Wu*420))), H = Math.min(2048, Math.max(128, Math.round(W*A.Hu/A.Wu))), c = canvas(W, H), ink = (pat && pat.ink) || (name === 'metal' ? mixC(col, '#2a2622', .65) : '#f6efe2');
     let w, bump = null;
@@ -484,39 +433,6 @@
     cone:(q, s) => SDF.cylinder(q, [0.001, s[1] ?? s[0]*2, s[0]]),
     box:(q, s) => { const b = [s[0]/2, (s[1] ?? s[0])/2, (s[2] ?? s[0])/2], rr = Math.min(...b)*.25, dx = Math.abs(q.x) - b[0] + rr, dy = Math.abs(q.y) - b[1] + rr, dz = Math.abs(q.z) - b[2] + rr; return Math.hypot(Math.max(dx, 0), Math.max(dy, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dy, dz), 0) - rr; },
     torus:(q, s) => Math.hypot(Math.hypot(q.x, q.y) - s[0], q.z) - (s[1] ?? s[0]*.3) };
-  // ---- 繩子會軟：寫的點只是大概的走向，繩子自己受重力垂下來、搭在別的零件上、掉到底就躺平（verlet 繩子，蓋盒前算好）----
-  function sdf2poly(x, y, poly){ let d = 1e9, inside = false;
-    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++){ const [ax, ay] = poly[j], [bx, by] = poly[i], ex = bx - ax, ey = by - ay, t = Math.max(0, Math.min(1, ((x - ax)*ex + (y - ay)*ey)/(ex*ex + ey*ey || 1)));
-      d = Math.min(d, Math.hypot(x - ax - ex*t, y - ay - ey*t)); if ((ay > y) !== (by > y) && x < ax + (y - ay)*ex/(ey || 1e-9)) inside = !inside; } return [d, inside]; }
-  const ringPts = (cx, cy, r) => Array.from({length:40}, (_, i) => [cx + Math.cos(i/40*6.283)*r, cy + Math.sin(i/40*6.283)*r]);
-  function colliderOf(m){ const p = m.userData.part || {}, sh = m.userData.shape || 'sphere'; m.updateMatrix(); const inv = m.matrix.clone().invert(), sc = p.scale || [1, 1, 1], off = m.userData.sdfOff || 0, q = new THREE.Vector3();
-    let f = SDF[sh] ? (v => SDF[sh](v, p.size || [.5, .5, .5])) : null;
-    if (sh === 'extrude'){ const outer = p.circle ? ringPts(...p.circle) : (p.outline || []), holes = (p.holes || []).map(h => h.length === 3 && typeof h[0] === 'number' ? ringPts(...h) : h), hz = (p.depth || .15)*.85;
-      f = v => { let [d, inn] = sdf2poly(v.x, v.y, outer); holes.forEach(h => { const [dh, ih] = sdf2poly(v.x, v.y, h); d = Math.min(d, dh); if (ih) inn = false; }); const sx = inn ? -d : d, dz = Math.abs(v.z) - hz; return Math.min(Math.max(sx, dz), 0) + Math.hypot(Math.max(sx, 0), Math.max(dz, 0)); }; }
-    if (sh === 'lathe'){ m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox, c = b.getCenter(new THREE.Vector3()), e = b.getSize(new THREE.Vector3()).multiplyScalar(.5); f = v => SDF.cylinder(v.clone().sub(c), [e.x, e.y*2]); }
-    if (!f) return null; const ms = Math.min(...sc);
-    return v => { q.copy(v).applyMatrix4(inv); q.y -= off; q.x /= sc[0]; q.y /= sc[1]; q.z /= sc[2]; return f(q)*ms; }; }
-  function drapeCord(p, R, colliders, gdir){ const pts = (p.points || []).map(q => new THREE.Vector3(...q)); if (pts.length < 2) return pts; const closed = !!p.closed;
-    const curve = new THREE.CatmullRomCurve3(pts, closed, 'centripetal'), len = curve.getLength(), sp = Math.max(R*1.6, len/160), n = Math.max(16, Math.round(len/sp)), cnt = closed ? n : n + 1, L0 = len/n;
-    const P = [], Q = [], fixed = new Uint8Array(cnt); for (let i = 0; i < cnt; i++){ P.push(curve.getPointAt(i/n)); Q.push(P[i].clone()); }
-    (p.hold || []).forEach(k => { const t = pts[k]; if (!t) return; let bi = 0, bd = 1e9; P.forEach((v, i) => { const d = v.distanceTo(t); if (d < bd){ bd = d; bi = i; } }); fixed[bi] = 1; });
-    // 地面：所有零件和繩子沿重力方向最低的地方
-    let low = -1e9; const up = gdir.clone().negate(), probe = new THREE.Vector3();
-    P.forEach(v => { low = Math.max(low, v.dot(gdir)); });
-    colliders.forEach(c => { if (c.bb){ const b = c.bb; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) low = Math.max(low, probe.set(x, y, z).dot(gdir)); } });
-    const ground = -low, stiff = p.stiff ?? .04, gs = .0009, tmp = new THREE.Vector3(), grad = new THREE.Vector3(), E = .004;
-    const fix = (i, d) => { if (!fixed[i]) P[i].add(d); };
-    for (let step = 0; step < 520; step++){
-      for (let i = 0; i < cnt; i++){ if (fixed[i]) continue; tmp.subVectors(P[i], Q[i]).multiplyScalar(.97); Q[i].copy(P[i]); P[i].add(tmp).addScaledVector(gdir, gs); }
-      for (let it = 0; it < 10; it++){
-        for (let i = 0; i < (closed ? cnt : cnt - 1); i++){ const j = (i + 1) % cnt, a = P[i], b = P[j]; tmp.subVectors(b, a); const d = tmp.length() || 1e-9, w = (fixed[i] ? 0 : 1) + (fixed[j] ? 0 : 1); if (!w) continue; tmp.multiplyScalar((d - L0)/d/w); fix(i, tmp); fix(j, tmp.clone().negate()); }
-        if (stiff > 0) for (let i = 0; i < (closed ? cnt : cnt - 2); i++){ const j = (i + 2) % cnt, a = P[i], b = P[j]; tmp.subVectors(b, a); const d = tmp.length() || 1e-9; if (d >= L0*1.5) continue; const w = (fixed[i] ? 0 : 1) + (fixed[j] ? 0 : 1); if (!w) continue; tmp.multiplyScalar((d - L0*1.5)/d/w*Math.min(1, stiff*8)); fix(i, tmp); fix(j, tmp.clone().negate()); }
-        for (let i = 0; i < cnt; i++){ if (fixed[i]) continue; const v = P[i];
-          const h = v.dot(up) - ground; if (h < R){ v.addScaledVector(up, R - h); tmp.subVectors(v, Q[i]); tmp.addScaledVector(up, -tmp.dot(up)); Q[i].addScaledVector(tmp, .85); }
-          for (const c of colliders){ const d = c.f(v); if (d < R){ grad.set(c.f(tmp.copy(v).setX(v.x + E)) - d, c.f(tmp.copy(v).setY(v.y + E)) - d, c.f(tmp.copy(v).setZ(v.z + E)) - d); const gl = grad.length(); if (gl < 1e-9) continue; v.addScaledVector(grad, (R - d)/gl); tmp.subVectors(v, Q[i]); Q[i].addScaledVector(tmp, .5); } } } }
-      // 自己碰自己：交叉的地方疊在上面，不穿過去
-      for (let i = 0; i < cnt; i++) for (let j = i + 3; j < cnt; j++){ if (closed && cnt - (j - i) < 3) continue; tmp.subVectors(P[j], P[i]); const d = tmp.length(); if (d < R*1.9 && d > 1e-9){ tmp.multiplyScalar((R*1.9 - d)/d*.5); if (!fixed[i]) P[i].sub(tmp); if (!fixed[j]) P[j].add(tmp); } } }
-    return P; }
   function fuseMeshes(F, k, seed){ const items = F.map(m => { m.updateMatrix(); const p = m.userData.part, sc = p.scale || [1, 1, 1];
       return {f:SDF[m.userData.shape || 'sphere'], s:p.size || [.5, .5, .5], inv:m.matrix.clone().invert(), off:m.userData.sdfOff || 0, sc, ms:Math.min(...sc)*Math.min(m.scale.x, m.scale.y, m.scale.z)}; });
     const box = new THREE.Box3(); F.forEach(m => { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrix)); }); box.expandByScalar(k + .04);
@@ -552,32 +468,24 @@
         set.forEach(q => { for (let k = 0; k < n; k++){ const a = D(ph + 360*k/n), c = Math.cos(a), sn = Math.sin(a), at = q.at || [0, 0, 0];
           out.push(Object.assign({}, q, {_mirror:q._mirror || k > 0, _ry:a, at:[at[0]*c + at[2]*sn, at[1], -at[0]*sn + at[2]*c]})); } }); set = out; }
       set.forEach(q => all.push(q)); });
-    const byIndex = {}; all.sort((a, b) => (a.shape === 'cord') - (b.shape === 'cord'));
+    const byIndex = {};
     all.forEach((p, k) => { const mn = p.material || base, pc = p.color || col, sd = (o.seed || 7) + p._i;
       // 十字繡是布：再厚也只當一片薄薄的布加毛氈底（厚的看起來莫名其妙）
       if ((mn === 'crossstitch' || mn === 'satin') && p.shape === 'extrude') p = Object.assign({}, p, {depth:Math.min(p.depth || .03, .03), lump:p.lump ?? .002});
-      let geo = p.shape === 'cord' ? null : partGeo(p), W = null;
+      let geo = partGeo(p), W = null;
       // 有花紋（或穿針織）的轉一圈／球／壓剪影：用自己的展開圖，圖案才圍得成一圈、針目才排得整齊
-      const A = p.shape !== 'cord' && (p.pattern || mn === 'knit') && mn !== 'plush' && mn !== 'crossstitch' && mn !== 'satin' ? atlasOf(p, geo) : null;
+      const A = (p.pattern || mn === 'knit') && mn !== 'plush' && mn !== 'crossstitch' && mn !== 'satin' ? atlasOf(p, geo) : null;
       if (A) W = wearAtlas(mn, pc, sd, A, p.pattern);
       if (!W) W = wear(mn, pc, sd);
-      if (p.shape === 'cord'){ let q = p;
-        if (p.drape !== false){ const cm = new THREE.Matrix4().compose(new THREE.Vector3(...(p.at || [0, 0, 0])), new THREE.Quaternion().setFromEuler(new THREE.Euler(...(p.rotate || [0, 0, 0]).map(D))), new THREE.Vector3(1, 1, 1)), ci = cm.clone().invert();
-          const ir = new THREE.Quaternion().setFromEuler(new THREE.Euler(...(o.rotate || [0, 0, 0]).map(D))).multiply(new THREE.Quaternion().setFromRotationMatrix(cm)).invert(), gdir = new THREE.Vector3(0, -1, 0).applyQuaternion(ir);
-          const cols = list.map(m => { const f = colliderOf(m); if (!f) return null; m.geometry.computeBoundingBox(); return {f:v => f(v.clone().applyMatrix4(cm)), bb:m.geometry.boundingBox.clone().applyMatrix4(m.matrix).applyMatrix4(ci)}; }).filter(Boolean);
-          const R0 = (p.size || [.03])[0], RT = (p.size || [.03])[1] ?? (W.flat ? R0*W.flat : R0), dr = drapeCord(p, Math.min(R0, RT) + .004, cols, gdir); q = Object.assign({}, p, {points:dr.map(v => [v.x, v.y, v.z])}); }
-        geo = cordGeo(q, W); }
       let sdfOff = 0; if (p.on !== undefined && byIndex[p.on]){ geo.computeBoundingBox(); sdfOff = -geo.boundingBox.min.y; geo.translate(0, sdfOff, 0); }
       const R = (geo.computeBoundingSphere(), geo.boundingSphere.radius);
-      if (p.shape === 'cord'){}
-      else if (A && W.atlas){ geo = geo.index ? geo.toNonIndexed() : geo;
+      if (A && W.atlas){ geo = geo.index ? geo.toNonIndexed() : geo;
  }
       else if ((p.shape === 'lathe' || !p.shape || p.shape === 'sphere') && !W.tube && Array.isArray(W.uv)){
         // 轉一圈和球：貼圖沿著一圈鋪，一圈剛好整數格，接得起來，也不會有盒子投影的接縫
         const A2 = atlasOf(p, geo), uv = geo.attributes.uv, nu = Math.max(1, Math.round(A2.Wu/W.uv[0])), nv = A2.Hu/W.uv[1]; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i)*nu, uv.getY(i)*nv); }
       else geo = boxUV(geo, typeof W.uv === 'function' ? W.uv(R) : W.uv); if (W.tube) geo.type = 'TubeGeometry';
-      const kn = knobsOf(p, o); let mt = tune(W.mat, kn, pc); if (!A && p.shape !== 'cord' && ['clay', 'wood', 'ceramic', 'metal', 'leather', 'leatherb', 'suede'].includes(mn) && mt.map) mt = triplanar(mt, W.uv[0]); if (geo.attributes.color){ mt = mt.clone(); mt.vertexColors = true; } const m = mesh(geo, mt); m.userData.wear = W; m.userData.knobs = kn; m.userData.shape = p.shape; m.userData.part = p; m.userData.sdfOff = sdfOff;
-      if (p.shape === 'cord'){ const gu = geo.userData; if (gu.hairs) m.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(gu.hairs, 3)), new THREE.LineBasicMaterial({color:mixC(pc, '#ffffff', .25), transparent:true, opacity:.75})));}
+      const kn = knobsOf(p, o); let mt = tune(W.mat, kn, pc); if (!A && ['clay', 'wood', 'ceramic', 'metal', 'leather', 'suede'].includes(mn) && mt.map) mt = triplanar(mt, W.uv[0]); const m = mesh(geo, mt); m.userData.wear = W; m.userData.knobs = kn; m.userData.shape = p.shape; m.userData.part = p; m.userData.sdfOff = sdfOff;
       if (mn === 'crossstitch' && p.shape === 'extrude') crossStitch(m, p, pc);
       if (mn === 'satin' && p.shape === 'extrude') satinStitch(m, p, pc);
       if (p.pin && p.shape === 'extrude') addPin(m);
