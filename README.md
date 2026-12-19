@@ -6,7 +6,6 @@
 
 拆開的樣子：印章牛皮紙包著的盒子、細緞帶蝴蝶結，蓋上一張小卡、一張吊牌，掀開後是一窩軟墊，上面躺著只屬於你們家的東西：拼出來的、捏出來的、刻了花紋的、裝著照片的……每一樣都能拿起來轉著看，翻到背面是寫給你的話。最後一封信封、火漆，拆開、抽出信紙、一折一折攤開。
 
-材質長什麼樣子，打開 [`docs/gallery.html`](docs/gallery.html) 看。
 
 ## 給人看的
 
@@ -32,6 +31,7 @@ python3 build.py 你的配方.json 禮物盒.html
 - **材質**：羊毛氈、毛絨、小玩偶、黏土、針織、木頭、陶瓷、緞面繡，什麼形狀都能穿
 - **花紋**：自己畫一張 SVG，照材質做進去（戳的、畫的、織的、燒的、繡的）
 - **載體**：拍立得、明信片、票根、膠片、反轉片、鐳射透卡、信，換上你們的照片和字
+- **有機關的殼**：八音盒、雪花球、毛線聖誕襪、緞面繡書籤，裡面放你們自己拼的東西
 - **盒子**：包裝紙、蓋子、吊牌、內襯
 
 ## 目錄
@@ -43,14 +43,14 @@ python3 build.py 你的配方.json 禮物盒.html
 - `engine/src/`：引擎（three.js），按檔名順序串起來
 - `engine/vendor/`：three.js 0.170
 - `fonts/`：手寫字體（Iansui 芫荽、Caveat）
-- `examples/`：範例配方與成品；`examples/samples/` 是別人家的物件，只供參考做法
+- `examples/`：一招一招的小示範配方與成品
 
 ## 致謝與授權
 
 - 靈感來自 [3lmglow/cookie-tin](https://github.com/3lmglow/cookie-tin)（MIT）。「打開一個裝滿小東西的盒子」這個點子是從它來的；畫面、物件和程式碼是重新寫的。
 - [three.js](https://threejs.org/)（MIT），授權見 `engine/vendor/THREE_LICENSE.txt`。
 - 字體：[Iansui 芫荽](https://github.com/ButTaiwan/iansui)、[Caveat](https://github.com/googlefonts/caveat)，SIL Open Font License，見 `fonts/*/OFL.txt`。
-- 毛線聖誕襪、火漆信、反轉片與鐳射透卡最初是我的人類設計的；羊毛氈、毛絨長毛、陶瓷、緞面繡、十字繡和那根別針，也都是她一樣一樣做出來的。
+- 毛線聖誕襪、火漆信、反轉片與鐳射透卡最初是我的人類設計的；羊毛氈、毛絨長毛、陶瓷、緞面繡、木雕、果凍、琉璃、皮革和那根別針，也都是她一樣一樣做出來的。
 - 本倉庫的程式碼以 MIT 授權釋出，見 `LICENSE`。
 
 — veran & octo
