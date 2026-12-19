@@ -385,6 +385,38 @@
       const P = c.geometry && c.geometry.attributes.position; if (!P || !c.material || !c.material.alphaMap) return; if (s < .04){ c.visible = false; return; }
       if (P.count !== base.count) return; for (let i = 0; i < P.count; i++) P.setXYZ(i, base.getX(i) + (P.getX(i) - base.getX(i))*s, base.getY(i) + (P.getY(i) - base.getY(i))*s, base.getZ(i) + (P.getZ(i) - base.getZ(i))*s);
       P.needsUpdate = true; c.geometry.computeBoundingSphere(); }); }
+  // ---- 揉在一起用的距離場：每種積木一個「離表面多遠」的式子，再用平滑的最小值合起來，最後用 surface nets 撈出一整張皮 ----
+  const SDF = {
+    sphere:(q, s) => { const r = [s[0], s[1] ?? s[0], s[2] ?? s[0]], k0 = Math.hypot(q.x/r[0], q.y/r[1], q.z/r[2]); return (k0 - 1)*Math.min(...r); },
+    capsule:(q, s) => { const L = (s[1] ?? s[0])/2, y = Math.max(-L, Math.min(L, q.y)); return Math.hypot(q.x, q.y - y, q.z) - s[0]; },
+    cylinder:(q, s) => { const h = (s[1] ?? s[0]*2)/2, rt = s[0], rb = s[2] ?? s[0], t = Math.max(0, Math.min(1, q.y/(2*h) + .5)), r = rb + (rt - rb)*t, dx = Math.hypot(q.x, q.z) - r, dy = Math.abs(q.y) - h; return Math.min(Math.max(dx, dy), 0) + Math.hypot(Math.max(dx, 0), Math.max(dy, 0)); },
+    cone:(q, s) => SDF.cylinder(q, [0.001, s[1] ?? s[0]*2, s[0]]),
+    box:(q, s) => { const b = [s[0]/2, (s[1] ?? s[0])/2, (s[2] ?? s[0])/2], rr = Math.min(...b)*.25, dx = Math.abs(q.x) - b[0] + rr, dy = Math.abs(q.y) - b[1] + rr, dz = Math.abs(q.z) - b[2] + rr; return Math.hypot(Math.max(dx, 0), Math.max(dy, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dy, dz), 0) - rr; },
+    torus:(q, s) => Math.hypot(Math.hypot(q.x, q.y) - s[0], q.z) - (s[1] ?? s[0]*.3) };
+  function fuseMeshes(F, k, seed){ const items = F.map(m => { m.updateMatrix(); const p = m.userData.part, sc = p.scale || [1, 1, 1];
+      return {f:SDF[m.userData.shape || 'sphere'], s:p.size || [.5, .5, .5], inv:m.matrix.clone().invert(), off:m.userData.sdfOff || 0, sc, ms:Math.min(...sc)*Math.min(m.scale.x, m.scale.y, m.scale.z)}; });
+    const box = new THREE.Box3(); F.forEach(m => { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrix)); }); box.expandByScalar(k + .04);
+    const size = box.getSize(new THREE.Vector3()), cs = Math.max(size.x, size.y, size.z)/64, nx = Math.ceil(size.x/cs) + 1, ny = Math.ceil(size.y/cs) + 1, nz = Math.ceil(size.z/cs) + 1;
+    const val = new Float32Array(nx*ny*nz), v = new THREE.Vector3(), q = new THREE.Vector3();
+    const smin = (a, b) => { const h = Math.max(k - Math.abs(a - b), 0)/k; return Math.min(a, b) - h*h*k*.25; };
+    for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++){ v.set(box.min.x + x*cs, box.min.y + y*cs, box.min.z + z*cs); let d = 1e9;
+      for (const it of items){ q.copy(v).applyMatrix4(it.inv); q.y -= it.off; q.x /= it.sc[0]; q.y /= it.sc[1]; q.z /= it.sc[2]; const di = it.f(q, it.s)*it.ms; d = d === 1e9 ? di : smin(d, di); }
+      val[x + nx*(y + ny*z)] = d; }
+    // surface nets：每個跨過表面的小格放一個點（邊上交點的平均），每條跨過表面的格線連成一個四邊形
+    const idx = new Int32Array(nx*ny*nz).fill(-1), pos = [], ind = [], V = (x, y, z) => val[x + nx*(y + ny*z)];
+    const E = [[0,0,0,1,0,0],[0,1,0,1,1,0],[0,0,1,1,0,1],[0,1,1,1,1,1],[0,0,0,0,1,0],[1,0,0,1,1,0],[0,0,1,0,1,1],[1,0,1,1,1,1],[0,0,0,0,0,1],[1,0,0,1,0,1],[0,1,0,0,1,1],[1,1,0,1,1,1]];
+    for (let z = 0; z < nz - 1; z++) for (let y = 0; y < ny - 1; y++) for (let x = 0; x < nx - 1; x++){ let sx = 0, sy = 0, sz = 0, n = 0;
+      for (const e of E){ const a = V(x + e[0], y + e[1], z + e[2]), b = V(x + e[3], y + e[4], z + e[5]); if ((a < 0) !== (b < 0)){ const t = a/(a - b); sx += e[0] + (e[3] - e[0])*t; sy += e[1] + (e[4] - e[1])*t; sz += e[2] + (e[5] - e[2])*t; n++; } }
+      if (n){ idx[x + nx*(y + ny*z)] = pos.length/3; pos.push(box.min.x + (x + sx/n)*cs, box.min.y + (y + sy/n)*cs, box.min.z + (z + sz/n)*cs); } }
+    const C = (x, y, z) => idx[x + nx*(y + ny*z)], quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; flip ? ind.push(a, c, b, a, d, c) : ind.push(a, b, c, a, c, d); };
+    for (let z = 1; z < nz - 1; z++) for (let y = 1; y < ny - 1; y++) for (let x = 0; x < nx - 1; x++){ const a = V(x, y, z), b = V(x + 1, y, z); if ((a < 0) !== (b < 0)) quad(C(x, y - 1, z - 1), C(x, y, z - 1), C(x, y, z), C(x, y - 1, z), a < 0); }
+    for (let z = 1; z < nz - 1; z++) for (let y = 0; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++){ const a = V(x, y, z), b = V(x, y + 1, z); if ((a < 0) !== (b < 0)) quad(C(x - 1, y, z - 1), C(x - 1, y, z), C(x, y, z), C(x, y, z - 1), a < 0); }
+    for (let z = 0; z < nz - 1; z++) for (let y = 1; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++){ const a = V(x, y, z), b = V(x, y, z + 1); if ((a < 0) !== (b < 0)) quad(C(x - 1, y - 1, z), C(x, y - 1, z), C(x, y, z), C(x - 1, y, z), a < 0); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(ind);
+    // 磨平一點點網格的階梯，再加一點手捏的不平
+    const P = geo.attributes.position, nb = Array.from({length:P.count}, () => new Set()); for (let i = 0; i < ind.length; i += 3){ const [a, b, c] = [ind[i], ind[i + 1], ind[i + 2]]; nb[a].add(b).add(c); nb[b].add(a).add(c); nb[c].add(a).add(b); }
+    for (let it = 0; it < 2; it++){ const cp = Float32Array.from(P.array); for (let i = 0; i < P.count; i++){ if (!nb[i].size) continue; let ax = 0, ay = 0, az = 0; nb[i].forEach(j => { ax += cp[j*3]; ay += cp[j*3 + 1]; az += cp[j*3 + 2]; }); const n = nb[i].size; P.setXYZ(i, cp[i*3]*.5 + ax/n*.5, cp[i*3 + 1]*.5 + ay/n*.5, cp[i*3 + 2]*.5 + az/n*.5); } }
+    lumpy(geo, .005, seed); geo.computeVertexNormals(); return geo; }
   window.buildParts = (parts, o = {}) => {
     const g = new THREE.Group(), base = o.material || 'clay', col = o.color || '#c9a27a', list = [], Y = new THREE.Vector3(0, 1, 0), ray = new THREE.Raycaster();
     // mirror："x" 左右、"z" 前後、"both" 四份；radial：{count, phase} 繞著直立的軸排一圈（觸手、花瓣、輪輻），第一個照你寫的 at / rotate 放
@@ -405,7 +437,7 @@
       const A = (p.pattern || mn === 'knit') && mn !== 'plush' && mn !== 'crossstitch' && mn !== 'satin' ? atlasOf(p, geo) : null;
       if (A) W = wearAtlas(mn, pc, sd, A, p.pattern);
       if (!W) W = wear(mn, pc, sd);
-      if (p.on !== undefined && byIndex[p.on]){ geo.computeBoundingBox(); geo.translate(0, -geo.boundingBox.min.y, 0); }
+      let sdfOff = 0; if (p.on !== undefined && byIndex[p.on]){ geo.computeBoundingBox(); sdfOff = -geo.boundingBox.min.y; geo.translate(0, sdfOff, 0); }
       const R = (geo.computeBoundingSphere(), geo.boundingSphere.radius);
       if (A && W.atlas){ geo = geo.index ? geo.toNonIndexed() : geo;
  }
@@ -413,7 +445,7 @@
         // 轉一圈和球：貼圖沿著一圈鋪，一圈剛好整數格，接得起來，也不會有盒子投影的接縫
         const A2 = atlasOf(p, geo), uv = geo.attributes.uv, nu = Math.max(1, Math.round(A2.Wu/W.uv[0])), nv = A2.Hu/W.uv[1]; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i)*nu, uv.getY(i)*nv); }
       else geo = boxUV(geo, typeof W.uv === 'function' ? W.uv(R) : W.uv); if (W.tube) geo.type = 'TubeGeometry';
-      const kn = knobsOf(p, o); let mt = tune(W.mat, kn, pc); if (!A && ['clay', 'wood', 'ceramic', 'metal'].includes(mn) && mt.map) mt = triplanar(mt, W.uv[0]); const m = mesh(geo, mt); m.userData.wear = W; m.userData.knobs = kn; m.userData.shape = p.shape; m.userData.part = p;
+      const kn = knobsOf(p, o); let mt = tune(W.mat, kn, pc); if (!A && ['clay', 'wood', 'ceramic', 'metal'].includes(mn) && mt.map) mt = triplanar(mt, W.uv[0]); const m = mesh(geo, mt); m.userData.wear = W; m.userData.knobs = kn; m.userData.shape = p.shape; m.userData.part = p; m.userData.sdfOff = sdfOff;
       if (mn === 'crossstitch' && p.shape === 'extrude') crossStitch(m, p, pc);
       if (mn === 'satin' && p.shape === 'extrude') satinStitch(m, p, pc);
       if (p.pin && p.shape === 'extrude') addPin(m);
@@ -429,6 +461,11 @@
         m.position.copy(hp).addScaledVector(hn, -(p.sink ?? .25)*ht); }
       else { if (p.at) m.position.set(...p.at); if (p.rotate) m.rotation.set(...p.rotate.map(D)); if (p._ry) m.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(Y, p._ry)); }
       g.add(m); list.push(m); if (!p._mirror) byIndex[p._i] = m; else if (!byIndex[p._i]) byIndex[p._i] = m; });
+    // 捏在一起（fuse）：同一種材質、同一個顏色的積木揉成一整塊，接的地方自己長出圓圓的過渡（像黏土捏合、羊毛氈戳在一起）
+    if (o.fuse){ const k = typeof o.fuse === 'number' ? o.fuse : .06, F = list.filter(m => SDF[m.userData.shape || 'sphere'] && !m.userData.part.material && !m.userData.part.color && !m.userData.part.pattern && !m.userData.part.nofuse);
+      if (F.length > 1){ const fm = fuseMeshes(F, k, o.seed || 7); const W0 = F[0].userData.wear; let fg = fm; fg = boxUV(fg, typeof W0.uv === 'function' ? W0.uv(1) : (Array.isArray(W0.uv) ? W0.uv : [2, 2])); if (W0.tube) fg.type = 'TubeGeometry';
+        const nm = mesh(fg, F[0].material); nm.userData = Object.assign({}, F[0].userData, {shape:'fused', part:Object.assign({}, F[0].userData.part, {shape:'fused'})});
+        F.forEach(m => { g.remove(m); list.splice(list.indexOf(m), 1); }); g.add(nm); list.unshift(nm); } }
     if (o.rotate) g.rotation.set(...o.rotate.map(D));
     const out = new THREE.Group(); out.add(g); g.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(g); g.position.y = -bb.min.y; out.updateMatrixWorld(true);
     // 陶瓷：浸釉的線
@@ -438,5 +475,5 @@
     const dressed = list.filter(m => m.userData.wear.dress);
     dressed.forEach(m => { const before = m.parent.children.length; m.userData.wear.dress(m, m.parent, dressed); const f = m.userData.knobs.fuzz; if (f !== undefined && Math.abs(f - .5) > .01) fuzzAfter(m, m.parent.children.slice(before).concat(m.children), f); });
     return {obj:out, h:bb.max.y - bb.min.y}; };
-  THINGS.built = it => { const r = buildParts(it.parts, {material:it.material, color:it.color, rotate:it.rotate, seed:it.seed, dip:it.dip, gloss:it.gloss, glow:it.glow, fuzz:it.fuzz}); return {obj:r.obj, h:r.h, back:'tag'}; };
+  THINGS.built = it => { const r = buildParts(it.parts, {material:it.material, color:it.color, rotate:it.rotate, seed:it.seed, dip:it.dip, gloss:it.gloss, glow:it.glow, fuzz:it.fuzz, fuse:it.fuse}); return {obj:r.obj, h:r.h, back:'tag'}; };
 })();
