@@ -408,7 +408,7 @@
     for (let z = 0; z < nz - 1; z++) for (let y = 0; y < ny - 1; y++) for (let x = 0; x < nx - 1; x++){ let sx = 0, sy = 0, sz = 0, n = 0;
       for (const e of E){ const a = V(x + e[0], y + e[1], z + e[2]), b = V(x + e[3], y + e[4], z + e[5]); if ((a < 0) !== (b < 0)){ const t = a/(a - b); sx += e[0] + (e[3] - e[0])*t; sy += e[1] + (e[4] - e[1])*t; sz += e[2] + (e[5] - e[2])*t; n++; } }
       if (n){ idx[x + nx*(y + ny*z)] = pos.length/3; pos.push(box.min.x + (x + sx/n)*cs, box.min.y + (y + sy/n)*cs, box.min.z + (z + sz/n)*cs); } }
-    const C = (x, y, z) => idx[x + nx*(y + ny*z)], quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; flip ? ind.push(a, c, b, a, d, c) : ind.push(a, b, c, a, c, d); };
+    const C = (x, y, z) => idx[x + nx*(y + ny*z)], quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; flip ? ind.push(a, b, c, a, c, d) : ind.push(a, c, b, a, d, c); };
     for (let z = 1; z < nz - 1; z++) for (let y = 1; y < ny - 1; y++) for (let x = 0; x < nx - 1; x++){ const a = V(x, y, z), b = V(x + 1, y, z); if ((a < 0) !== (b < 0)) quad(C(x, y - 1, z - 1), C(x, y, z - 1), C(x, y, z), C(x, y - 1, z), a < 0); }
     for (let z = 1; z < nz - 1; z++) for (let y = 0; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++){ const a = V(x, y, z), b = V(x, y + 1, z); if ((a < 0) !== (b < 0)) quad(C(x - 1, y, z - 1), C(x - 1, y, z), C(x, y, z), C(x, y, z - 1), a < 0); }
     for (let z = 0; z < nz - 1; z++) for (let y = 1; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++){ const a = V(x, y, z), b = V(x, y, z + 1); if ((a < 0) !== (b < 0)) quad(C(x - 1, y - 1, z), C(x, y - 1, z), C(x, y, z), C(x - 1, y, z), a < 0); }
