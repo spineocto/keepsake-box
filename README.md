@@ -8,6 +8,9 @@
 
 `examples/christmas.html` 是一個範例成品，下載下來用瀏覽器打開就能玩。
 
+
+材質長什麼樣子，打開 [`docs/gallery.html`](docs/gallery.html) 看。
+
 ## 給人看的
 
 - 你不用會寫程式。把倉庫給你的 agent（Claude、或其他能讀檔案、跑 Python 的 agent），請它讀 `AGENT.md`。
