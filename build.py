@@ -85,7 +85,7 @@ for i, it in enumerate(r.get('items', [])):
     for j, p in enumerate(ps):
       if p.get('shape') and p['shape'] not in shapes: warn(f'{nm} 的 parts[{j}] 形狀「{p["shape"]}」不存在，會變成球。可用的有：{", ".join(sorted(shapes))}')
       m = p.get('material') or it.get('material')
-      if m and m not in ('clay', 'wood', 'felt', 'plush', 'toy', 'knit', 'ceramic', 'crossstitch', 'satin', 'crochet'): warn(f'{nm} 的 parts[{j}] 材質「{m}」積木還不能穿，會變成黏土。可用的有：ceramic, clay, crochet, crossstitch, felt, satin, knit, plush, toy, wood')
+      if m and m not in ('clay', 'wood', 'felt', 'plush', 'toy', 'knit', 'ceramic', 'crossstitch', 'satin', 'crochet', 'metal'): warn(f'{nm} 的 parts[{j}] 材質「{m}」積木還不能穿，會變成黏土。可用的有：ceramic, clay, crochet, crossstitch, felt, metal, satin, knit, plush, toy, wood')
       pt = p.get('pattern')
       if pt:
         if not pt.get('svg'): warn(f'{nm} 的 parts[{j}] 有 pattern 但沒有 svg')
