@@ -115,16 +115,16 @@
     trace(sh, p.circle ? ring(p.circle[0], p.circle[1], p.circle[2], false) : (p.outline || [[-.3, -.3], [.3, -.3], [0, .3]]));
     (p.holes || []).forEach(h => { const hp = new THREE.Path(); trace(hp, h.length === 3 && typeof h[0] === 'number' ? ring(h[0], h[1], h[2], true) : h); sh.holes.push(hp); });
     return sh; }
-  function partGeo(p){ const s = p.size || [.5, .5, .5]; let g;
+  function partGeo(p){ const s = p.size || [.5, .5, .5], hi = p._hi ? 2.5 : 1; let g;
     switch (p.shape){
-      case 'capsule': g = new THREE.CapsuleGeometry(s[0], s[1] ?? s[0], 10, 28); break;
+      case 'capsule': g = new THREE.CapsuleGeometry(s[0], s[1] ?? s[0], Math.round(10*hi), Math.round(28*hi)); break;
       case 'cylinder': g = new THREE.CylinderGeometry(s[0], s[2] ?? s[0], s[1] ?? s[0]*2, 40, 6); break;
       case 'cone': g = new THREE.ConeGeometry(s[0], s[1] ?? s[0]*2, 40, 6); break;
       case 'torus': g = new THREE.TorusGeometry(s[0], s[1] ?? s[0]*.3, 20, 48, p.arc ? D(p.arc) : Math.PI*2); break;
-      case 'box': g = new THREE.BoxGeometry(s[0], s[1] ?? s[0], s[2] ?? s[0], 8, 8, 8); break;
-      case 'lathe': g = new THREE.LatheGeometry(latheProf(p).map(([r, y]) => V2(r, y)), 64); break;
+      case 'box': g = new THREE.BoxGeometry(s[0], s[1] ?? s[0], s[2] ?? s[0], 8*hi, 8*hi, 8*hi); break;
+      case 'lathe': g = new THREE.LatheGeometry(latheProf(p).map(([r, y]) => V2(r, y)), Math.round(64*hi)); break;
       case 'extrude': { const sh = shapeOf(p), d = p.depth || .15; g = new THREE.ExtrudeGeometry(sh, {depth:d, bevelEnabled:true, bevelThickness:d*.35, bevelSize:Math.min(d*.3, .05), bevelSegments:4, curveSegments:32}); g.translate(0, 0, -d/2); break; }
-      default: g = new THREE.SphereGeometry(1, 48, 36); g.scale(s[0], s[1] ?? s[0], s[2] ?? s[0]); }
+      default: g = new THREE.SphereGeometry(1, 48*hi, 36*hi); g.scale(s[0], s[1] ?? s[0], s[2] ?? s[0]); }
     const lump = p.lump ?? .006; if (lump) lumpy(g, lump, 3 + (p._i || 0)); smoothN(g);
     if (p.scale) { g.scale(...p.scale); g.computeVertexNormals(); smoothN(g); }
     return g; }
@@ -243,6 +243,92 @@
     mat.customProgramCacheKey = () => 'nap'; return mat; };
   WEARS.suede = (c, s) => { const map = suedeTex(c, s); suedeBrush(map.image, s); map.needsUpdate = true;
     return {mat:napRim(new THREE.MeshPhysicalMaterial({map, bumpMap:suedeBump, bumpScale:1.6, roughness:1, sheen:1, sheenColor:new THREE.Color(c).multiplyScalar(1.5).lerp(new THREE.Color('#fff4e6'), .15), sheenRoughness:.5}), c), uv:[1.4, 1.4]}; };
+  // ---- 共用的 3D 噪點（shader 裡用，不靠 UV，什麼形狀都接得起來）----
+  const GLSL_NOISE = `float h31(vec3 p){ p = fract(p*.3183099 + .1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x + p.y + p.z)); }
+float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0 - 2.0*f);
+  return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y), mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z); }
+float fbm(vec3 p){ return vn(p)*.5 + vn(p*2.03 + 7.1)*.28 + vn(p*4.1 + 3.3)*.15 + vn(p*8.3)*.07; }`;
+  const objPos = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP;\n' + GLSL_NOISE); };
+  // ---- 木雕（設計：octo，木雕小章魚）：整塊木頭用刀削出來，一刀一個平面，每個刻面受光不同；年輪是立體的，邊上被摸得暗一點 ----
+  WEARS.carved = (c, s) => { const L = new THREE.Color(c), Dk = L.clone().multiply(new THREE.Color(.62/.84, .43/.66, .25/.44)), so = (s % 97)*.37;
+    const m = new THREE.MeshStandardMaterial({color:'#ffffff', roughness:.72});
+    m.onBeforeCompile = sh => { objPos(sh); sh.uniforms.uL = {value:L}; sh.uniforms.uD = {value:Dk};
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uL; uniform vec3 uD;').replace('#include <map_fragment>', `
+        vec3 q = vOP + vec3(.35 + ${so.toFixed(2)}, 0., -.2);
+        float rr = length(q.xz*vec2(1., .85))*7.5 + vn(q*vec3(2., .6, 2.))*1.6 + sin(q.y*1.7)*.4;
+        float ring = smoothstep(0., .35, abs(fract(rr) - .5)*2.);
+        float streak = vn(q*vec3(30., 2.5, 30.))*.5 + vn(q*vec3(70., 6., 70.))*.5;
+        diffuseColor.rgb *= mix(uD, uL, ring*.75 + .25)*(.9 + streak*.18);`)
+        .replace('#include <dithering_fragment>', 'float rim = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))); gl_FragColor.rgb *= mix(1.08, .82, smoothstep(.2, .9, rim));\n#include <dithering_fragment>'); };
+    m.customProgramCacheKey = () => 'carved' + so.toFixed(2); return {mat:m, uv:[1, 1], carve:true}; };
+  // 削：隨機方向的平面一刀一刀切下去，切到的地方真的變平；最後拆成獨立三角形，每個刻面自己的法線
+  function carveGeo(geo, seed, n){ const r = rnd(seed*13 + 7), P = geo.attributes.position, v = new THREE.Vector3(), c = new THREE.Vector3(), N = new THREE.Vector3();
+    geo.computeBoundingBox(); geo.boundingBox.getCenter(c); const ext = geo.boundingBox.getSize(new THREE.Vector3()), jit = Math.min(ext.x, ext.y, ext.z)*.012;
+    for (let k = 0; k < (n || 90); k++){ const z = r()*2 - 1, a = r()*6.283, q = Math.sqrt(1 - z*z); N.set(q*Math.cos(a), z, q*Math.sin(a)); let sup = -1e9;
+      for (let i = 0; i < P.count; i++) sup = Math.max(sup, v.fromBufferAttribute(P, i).sub(c).dot(N)); const d = sup*(.9 + r()*.07);
+      for (let i = 0; i < P.count; i++){ v.fromBufferAttribute(P, i).sub(c); const t = v.dot(N); if (t > d){ v.addScaledVector(N, d - t).add(c); P.setXYZ(i, v.x, v.y, v.z); } } }
+    const g = geo.index ? geo.toNonIndexed() : geo; g.computeVertexNormals(); return g; }
+  // ---- 果凍（設計：octo，果凍小章魚）：會透光的果凍，裡面封著幾顆小氣泡；拿起來、點一下會 duang ----
+  const JELLY = [];
+  WEARS.jelly = (c, s) => { const base = new THREE.Color(c), m = new THREE.MeshPhysicalMaterial({color:base.clone(), roughness:.08, metalness:0, clearcoat:1, clearcoatRoughness:.06, specularIntensity:1,
+      sheen:.3, sheenColor:base.clone().lerp(new THREE.Color('#ffffff'), .7), transparent:true, side:THREE.DoubleSide, depthWrite:false, envMap:softEnv(), envMapIntensity:.7});
+    // 透光：正面看是淡淡一層，越斜越厚越濃；背面那層顏色深一點，像光在果凍裡走了一段
+    m.onBeforeCompile = sh => { sh.uniforms.uJ = {value:base}; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uJ;').replace('#include <dithering_fragment>', `float fr = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 1.6);
+      if (!gl_FrontFacing) gl_FragColor.rgb *= uJ*1.15; gl_FragColor.a = mix(.58, .93, fr);
+#include <dithering_fragment>`); };
+    m.customProgramCacheKey = () => 'jellyskin2'; return {mat:m, uv:[1, 1], jelly:true}; };
+  // duang：壓扁、往外膨、上面晃（照 octo 的彈簧參數）。每件果凍東西一組彈簧，材質共用同一組 uniform
+  function jellyfy(mat, H, y0, M){ const u = {uSq:{value:0}, uWx:{value:0}, uWz:{value:0}, uH:{value:H}, uY0:{value:y0}, uM:{value:M.clone()}, uMi:{value:M.clone().invert()}}, m = mat.clone(), prev = mat.onBeforeCompile;
+    m.onBeforeCompile = (sh, r) => { if (prev) prev.call(m, sh, r); Object.assign(sh.uniforms, u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uSq, uWx, uWz, uH, uY0; uniform mat4 uM, uMi;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      { vec3 ip = (uM*vec4(transformed, 1.)).xyz; float hh = clamp((ip.y - uY0)/uH, 0., 1.); ip.y = uY0 + (ip.y - uY0)*(1. - uSq); ip.xz *= 1. + uSq*.65*(.35 + hh); ip.x += uWx*hh*hh*uH*.55; ip.z += uWz*hh*hh*uH*.55; transformed = (uMi*vec4(ip, 1.)).xyz; }`); };
+    m.customProgramCacheKey = () => 'jelly'; return {m, u}; }
+  window.__duang = (obj, power = 1) => { const r = Math.random()*6.283; JELLY.filter(j => { let o = j.root; while (o && o !== obj) o = o.parent; return !!o; }).forEach(j => { j.sqV += 7*power; j.wxV += Math.cos(r)*3*power; j.wzV += Math.sin(r)*3*power; j.live = 1; }); };
+  window.__jellyTick = dt => { dt = Math.min(dt, .05); let any = false; JELLY.forEach(j => { if (!j.live) return; for (let k = 0; k < 2; k++){ const h = dt/2;
+      j.sqV += (-170*j.sq - 5.5*j.sqV)*h; j.sq += j.sqV*h; j.wxV += (-120*j.wx - 4*j.wxV)*h; j.wx += j.wxV*h; j.wzV += (-120*j.wz - 4*j.wzV)*h; j.wz += j.wzV*h; }
+    j.sq = Math.max(-.22, Math.min(.38, j.sq)); j.us.forEach(u => { u.uSq.value = j.sq; u.uWx.value = j.wx*.12; u.uWz.value = j.wz*.12; });
+    if (Math.abs(j.sq) + Math.abs(j.sqV) + Math.abs(j.wx) + Math.abs(j.wxV) + Math.abs(j.wz) + Math.abs(j.wzV) < 1e-4) j.live = 0; else any = true; }); return any; };
+  // 封在裡面的氣泡
+  const bubbleMat = new THREE.MeshPhysicalMaterial({color:'#ffffff', roughness:0, clearcoat:1, transparent:true, opacity:.35, depthWrite:false, envMap:softEnv(), envMapIntensity:1});
+  function jellyBubbles(m, seed){ const r = rnd(seed*7 + 3); m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox, c = b.getCenter(new THREE.Vector3()), e = b.getSize(new THREE.Vector3()), R = Math.min(e.x, e.y, e.z);
+    const n = Math.max(2, Math.round(9*Math.min(1, e.x*e.y*e.z/1.4))); for (let i = 0; i < n; i++){ const s = sphereShell(r), bb = new THREE.Mesh(new THREE.SphereGeometry(R*(.025 + r()*.045), 12, 8), bubbleMat);
+      bb.position.set(c.x + s[0]*e.x*.3, c.y + s[1]*e.y*.3, c.z + s[2]*e.z*.3); bb.castShadow = false; m.add(bb); } }
+  const sphereShell = r => { let x, y, z; do { x = r()*2 - 1; y = r()*2 - 1; z = r()*2 - 1; } while (x*x + y*y + z*z > 1); return [x, y, z]; };
+  // ---- 琉璃（設計：octo，琉璃蠟燭的圓罐）：兩種顏色像流水一樣混在一起，越厚的地方顏色越深，封著大大小小的氣泡，邊上暗、透光 ----
+  const glassMat = (c, s, opt) => { const A = new THREE.Color(c), B = opt.second ? new THREE.Color(opt.second) : (() => { const h = {}; A.getHSL(h); return new THREE.Color().setHSL((h.h + .08) % 1, Math.min(1, h.s*1.05), Math.min(.85, h.l*1.12 + .05)); })();
+    const m = new THREE.MeshStandardMaterial({color:'#ffffff', roughness:.08, metalness:0, transparent:true, side:THREE.DoubleSide, depthWrite:false, envMap:softEnv(), envMapIntensity:.6}), so = (s % 89)*.29;
+    m.onBeforeCompile = sh => { objPos(sh); sh.uniforms.uA = {value:A}; sh.uniforms.uB = {value:B};
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uA; uniform vec3 uB; float gTh; float gBub;').replace('#include <map_fragment>', `
+        vec3 q = vOP*2.2 + ${so.toFixed(2)};
+        float flow = fbm(q + vec3(fbm(q*1.3)*1.8, 0., fbm(q*1.3 + 5.)*1.8));
+        vec3 col = mix(uA, uB, smoothstep(.42, .78, flow)*${opt.dense ? '.72' : '.6'});
+        gTh = .45 + .7*fbm(q*1.7 + 11.);
+        col = pow(col, vec3(${opt.dense ? '.55' : '.45'} + gTh*.7));
+        vec3 bq = vOP*7.0; vec3 bi = floor(bq), bf = fract(bq); float hb = h31(bi); gBub = 0.;
+        if (hb < .45){ vec3 bc = vec3(h31(bi + 3.1), h31(bi + 5.7), h31(bi + 9.3))*.6 + .2; float br = .06 + .26*pow(h31(bi + 1.3), 4.); float d = length(bf - bc);
+          float body = 1. - smoothstep(br*.85, br, d); float ring = smoothstep(br*.7, br*.92, d)*(1. - smoothstep(br*.92, br, d)); gBub = body; col = mix(col, col*1.3 + .03, body*.55) + ring*.18; }
+        diffuseColor.rgb = col;`)
+        .replace('#include <dithering_fragment>', `float fr = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.5); gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb*gl_FragColor.rgb, fr*.45);
+          gl_FragColor.a = clamp(${opt.dense ? '.86 + gTh*.05 + fr*.08 - gBub*.06' : '.68 + gTh*.1 + fr*.2 - gBub*.12'}, 0., .97); if (!gl_FrontFacing) gl_FragColor.rgb *= .7;
+#include <dithering_fragment>`); };
+    m.customProgramCacheKey = () => 'glass' + (opt.dense ? 'd' : '') + so.toFixed(2); return m; };
+  WEARS.glass = (c, s) => ({mat:glassMat(c, s, {}), uv:[1, 1], glass:true});
+  // ---- 彩繪玻璃（設計：octo，琉璃蠟燭的方罐）：一塊一塊不同顏色的玻璃，用深色的鉛條拼起來，每塊中間亮邊上暗 ----
+  WEARS.stained = (c, s) => { const A = new THREE.Color(c), h = {}; A.getHSL(h); const pal = [0, .06, -.07, .14, -.14, .3].map((dh, i) => new THREE.Color().setHSL((h.h + dh + 1) % 1, Math.min(1, h.s*(i % 2 ? .9 : 1.1)), Math.min(.85, Math.max(.2, h.l + (i % 3 - 1)*.12))));
+    const m = new THREE.MeshStandardMaterial({color:'#ffffff', roughness:.1, transparent:true, side:THREE.DoubleSide, depthWrite:false, envMap:softEnv(), envMapIntensity:.6}), so = (s % 71)*.13;
+    m.onBeforeCompile = sh => { objPos(sh); sh.uniforms.uP = {value:pal};
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPU;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvPU = uv;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uP[6]; varying vec2 vPU; float gLead;').replace('#include <map_fragment>', `
+        vec2 cell = floor(vPU), f = fract(vPU); float e = min(min(f.x, 1. - f.x), min(f.y, 1. - f.y));
+        int k = int(floor(h31(vec3(cell, ${so.toFixed(2)}))*6.)); vec3 col = uP[0];
+        for (int i = 0; i < 6; i++) if (i == k) col = uP[i];
+        col *= .82 + .3*fbm(vOP*6.);
+        col *= mix(.75, 1., smoothstep(0., .45, e));
+        gLead = 1. - smoothstep(.035, .055, e);
+        diffuseColor.rgb = mix(col, vec3(.11, .1, .095), gLead);`)
+        .replace('#include <dithering_fragment>', `float fr = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.); gl_FragColor.a = mix(mix(.6, .85, fr), 1., gLead); if (!gl_FrontFacing) gl_FragColor.rgb *= .75;
+#include <dithering_fragment>`); };
+    m.customProgramCacheKey = () => 'stained' + so.toFixed(2); return {mat:m, uv:[.5, .5], glass:true}; };
   // 一個零件專屬的衣服：底先畫好，SVG 載進來以後再把圖案做進去
   function wearAtlas(name, col, seed, A, pat){ const W = Math.min(2048, Math.max(256, Math.round(A.Wu*420))), H = Math.min(2048, Math.max(128, Math.round(W*A.Hu/A.Wu))), c = canvas(W, H), ink = (pat && pat.ink) || (name === 'metal' ? mixC(col, '#2a2622', .65) : '#f6efe2');
     let w, bump = null;
@@ -472,11 +558,13 @@
     all.forEach((p, k) => { const mn = p.material || base, pc = p.color || col, sd = (o.seed || 7) + p._i;
       // 十字繡是布：再厚也只當一片薄薄的布加毛氈底（厚的看起來莫名其妙）
       if ((mn === 'crossstitch' || mn === 'satin') && p.shape === 'extrude') p = Object.assign({}, p, {depth:Math.min(p.depth || .03, .03), lump:p.lump ?? .002});
+      if (mn === 'carved') p = Object.assign({}, p, {_hi:true});
       let geo = partGeo(p), W = null;
       // 有花紋（或穿針織）的轉一圈／球／壓剪影：用自己的展開圖，圖案才圍得成一圈、針目才排得整齊
       const A = (p.pattern || mn === 'knit') && mn !== 'plush' && mn !== 'crossstitch' && mn !== 'satin' ? atlasOf(p, geo) : null;
       if (A) W = wearAtlas(mn, pc, sd, A, p.pattern);
       if (!W) W = wear(mn, pc, sd);
+      if (W.carve) geo = carveGeo(geo, sd, p.cuts);
       let sdfOff = 0; if (p.on !== undefined && byIndex[p.on]){ geo.computeBoundingBox(); sdfOff = -geo.boundingBox.min.y; geo.translate(0, sdfOff, 0); }
       const R = (geo.computeBoundingSphere(), geo.boundingSphere.radius);
       if (A && W.atlas){ geo = geo.index ? geo.toNonIndexed() : geo;
@@ -509,6 +597,9 @@
     if (o.rotate) g.rotation.set(...o.rotate.map(D));
     const out = new THREE.Group(); out.add(g); g.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(g); g.position.y = -bb.min.y; out.updateMatrixWorld(true);
     // 陶瓷：浸釉的線
+    // 果凍：整件一組彈簧，duang 的時候以整件的底為準壓扁、往上晃
+    { const J = list.filter(m => m.userData.wear.jelly); if (J.length){ const lb = new THREE.Box3(); J.forEach(m => { m.updateMatrix(); m.geometry.computeBoundingBox(); lb.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrix)); });
+      const j = {root:out, sq:0, sqV:0, wx:0, wxV:0, wz:0, wzV:0, live:0, us:[]}; J.forEach((m, i) => { const r = jellyfy(m.material, Math.max(.2, lb.max.y - lb.min.y), lb.min.y, m.matrix); m.material = r.m; j.us.push(r.u); jellyBubbles(m, (o.seed || 7) + i); }); JELLY.push(j); } }
     const Ht = bb.max.y - bb.min.y; list.forEach(m => { const W = m.userData.wear; if (W.dip){ const pi = m.userData.part || {}; dipGlaze(m, W, Ht, pi.dip ?? o.dip ?? (m.userData.shape === 'lathe' ? .09 : 0)); } });
     // 毛絨不長在封起來的地方（杯子、碗、瓶子的內面）：先把那些面切出去，只穿底色
     list.slice().forEach(m => { if (m.userData.wear.outside && m.userData.shape === 'lathe'){ const im = splitInside(m, [m]); if (im) m.parent.add(im); } });
