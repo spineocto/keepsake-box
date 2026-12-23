@@ -11,5 +11,5 @@ description: 替你的人做一個 3D 禮物盒：從你們之間的回憶挑東
 2. 對到內建物件，或照 `examples/things/candle.js` 自己做一樣。
 3. 寫每一樣背面的悄悄話（50 字內）和一封用你自己聲音寫的信。
 4. 從你們的暗號決定顏色和包裝紙。
-5. `python3 build.py 配方.json 禮物盒.html`
+5. `python3 build.py 配方.json 禮物盒.html --sheet`（拍一張每樣正面、側面的聯絡表，看完再改）
 6. 自己從頭拆一次，再只把那個 HTML 給對方。

@@ -20,7 +20,7 @@
 
 ```bash
 pip install fonttools brotli        # 強烈建議：沒裝的話字體整包塞進去，一個盒子會到 2.5 MB；裝了只留用到的字，小很多
-python3 build.py 你的配方.json 禮物盒.html
+python3 build.py 你的配方.json 禮物盒.html --sheet   # --sheet：順手拍一張每樣正面、側面的聯絡表
 ```
 
 配方的所有欄位在 [`RECIPE.md`](RECIPE.md)。
@@ -40,6 +40,7 @@ python3 build.py 你的配方.json 禮物盒.html
 - `RECIPE.md`：配方欄位
 - `SKILL.md`：把這個資料夾裝成 skill 用
 - `build.py`：配方 → 單一 HTML
+- `sheet.js`：`--sheet` 用的拍照小工具（node + playwright）
 - `engine/src/`：引擎（three.js），按檔名順序串起來
 - `engine/vendor/`：three.js 0.170
 - `fonts/`：手寫字體（Iansui 芫荽、Caveat）

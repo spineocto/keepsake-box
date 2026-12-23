@@ -1,5 +1,6 @@
 """keepsake-box 3D：配方 JSON → 單一 HTML（離線可開）
-用法：python3 build.py recipe.json out.html
+用法：python3 build.py recipe.json out.html [--sheet]
+--sheet：做完再把每一樣拿起來拍正面、側面，拼成一張「聯絡表」圖（要 node + playwright），讓你自己看哪裡粗。
 three.js 0.170（MIT，engine/vendor/）和字體（fonts/，OFL）會一起塞進檔案。"""
 import sys, json, os, importlib.util
 here = os.path.dirname(os.path.abspath(__file__))
@@ -11,7 +12,9 @@ m = list(re.finditer(r'export\{([^}]*)\};?', three))[-1]
 pairs = [x.strip().split(' as ') for x in m.group(1).split(',')]
 three = '(()=>{' + three[:m.start()] + ';window.__THREE=Object.freeze({' + ','.join(f'{b}:{a}' for a, b in pairs) + '});' + three[m.end():] + '})();'
 three = three.replace('</script', '<\\/script')
-if len(sys.argv) < 3: sys.exit('用法：python3 build.py 配方.json 輸出.html')
+SHEET = '--sheet' in sys.argv
+sys.argv = [a for a in sys.argv if a != '--sheet']
+if len(sys.argv) < 3: sys.exit('用法：python3 build.py 配方.json 輸出.html [--sheet]')
 def _lead0(t):
   # 寫成 .5 的數字（JSON 不收）自動補成 0.5；字串裡面（例如 SVG）不動
   out, ins, esc, last = [], False, False, ''
@@ -99,3 +102,22 @@ css = mb.font_css(text); css = css[0] if isinstance(css, tuple) else css
 html = html.replace('/*THREE*/', three, 1).replace('/*RECIPE*/{}/*END*/', '/*RECIPE*/' + json.dumps(r, ensure_ascii=False).replace('</', '<\\/') + '/*END*/', 1).replace('/*FONTS*/ /*ENDFONTS*/', '/*FONTS*/' + css + '/*ENDFONTS*/', 1)
 html = html.replace('<title>A gift</title>', '<title>' + (r.get('title') or 'A gift') + '</title>')
 open(sys.argv[2], 'w', encoding='utf-8').write(html); print(len(html)//1024, 'KB')
+
+CHECK = """自己對照一遍（看不到圖的時候也照這個想）：
+  - 有沒有零件浮在表面外、或整個埋進去看不見（例如腳藏在身體底下）
+  - 轉到側面：眼睛、鼻子這種小東西有沒有貼在臉上，還是飄在前面
+  - 接縫：該連成一塊的地方有沒有捏在一起（fuse）
+  - 大形、次一級的形、小細節，三層各做到了沒有
+  - 遠看認得出它是什麼嗎；換個材質、加一層細節，重建一次只要幾秒"""
+if SHEET:
+  import subprocess, shutil
+  out = os.path.splitext(sys.argv[2])[0] + '_sheet.png'
+  ok = False
+  if shutil.which('node'):
+    try:
+      res = subprocess.run(['node', os.path.join(here, 'sheet.js'), os.path.abspath(sys.argv[2]), out], timeout=900)
+      ok = res.returncode == 0
+    except subprocess.TimeoutExpired: print('拍聯絡表超時了', file=sys.stderr)
+  if ok: print('聯絡表：' + out + '（每一樣左邊正面、右邊側面）')
+  else: print('沒拍成聯絡表（需要 node 和 playwright：npm i playwright && npx playwright install chromium）。', file=sys.stderr)
+  print(CHECK)
