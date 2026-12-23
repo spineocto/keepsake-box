@@ -4,15 +4,23 @@ const path = require('path');
 let chromium; try { ({chromium} = require('playwright')); } catch (e) { console.error('找不到 playwright：npm i playwright && npx playwright install chromium'); process.exit(2); }
 const [html, out] = [path.resolve(process.argv[2] || ''), process.argv[3] || 'sheet.png'];
 (async () => {
-  let b; try { b = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']}); }
-  catch (e) { const m = String(e.message || e); console.error('瀏覽器起不來：' + m.split('\n').slice(0, 6).join('\n'));
-    if (/Executable doesn't exist|playwright install/i.test(m)) console.error('→ 瀏覽器還沒下載：npx playwright install chromium');
+  // 先找電腦上現成的 Chrome / Edge（不用再下載瀏覽器），找不到才用 playwright 自己下載的那個
+  const fs = require('fs'), args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+  const paths = [process.env.KEEPSAKE_CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/snap/bin/chromium'].filter(x => x && fs.existsSync(x));
+  const tries = [...paths.map(x => ({executablePath: x})), {channel: 'chrome'}, {channel: 'msedge'}, {}];
+  let b, last;
+  for (const t of tries){ try { b = await chromium.launch({args, ...t}); break; } catch (e) { last = e; } }
+  if (!b){ const m = String(last && last.message || last); console.error('瀏覽器起不來：' + m.split('\n').slice(0, 6).join('\n'));
+    if (/Executable doesn't exist|playwright install/i.test(m)) console.error('→ 電腦上找不到 Chrome 或 Edge，playwright 自己的瀏覽器也還沒下載：npx playwright install chromium（約 150 MB）；或設環境變數 KEEPSAKE_CHROME 指到你的 Chrome');
     else if (/shared librar|error while loading|exit(ed)? (code )?127|missing dependencies|Host system is missing/i.test(m)) console.error('→ 系統少了瀏覽器要的函式庫：npx playwright install --with-deps chromium（可能要 sudo）');
     process.exit(3); }
   const p = await b.newPage({viewport: {width: 900, height: 640}});
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('file://' + html); await p.addStyleTag({content: '#whisper{display:none!important}'}); await p.evaluate('window.__whenReady'); await p.waitForTimeout(1200);
   await p.evaluate('__box.open()'); await p.waitForTimeout(3500);
+  const wide = []; wide.push({name: '打開的盒子', img: (await p.screenshot()).toString('base64')});
   const names = await p.evaluate('__box.items()'); const cells = [];
   for (let i = 0; i < names.length; i++) {
     await p.evaluate(`__box.pick(${i})`); await p.waitForTimeout(3000); const two = [];
@@ -23,8 +31,15 @@ const [html, out] = [path.resolve(process.argv[2] || ''), process.argv[3] || 'sh
     cells.push({name: names[i] || ('第 ' + (i + 1) + ' 樣'), two});
     await p.evaluate('__box.back()'); await p.waitForTimeout(1300);
   }
+  // 信：拆開、攤開那一格（拍不到就算了，不影響其他）
+  try { if (await p.evaluate('!!__box.env()')){ await p.evaluate('__box.letter()'); await p.waitForTimeout(3500);
+    for (let k = 0; k < 16; k++){ const t = await p.evaluate("(document.getElementById('hint') || {}).textContent || ''");
+      if (/下一張|收回/.test(t)) break; if (/拆開|攤開/.test(t)) await p.evaluate('__box.lclick()'); await p.waitForTimeout(1500); }
+    await p.waitForTimeout(1500);
+    wide.push({name: '信', img: (await p.screenshot()).toString('base64')}); await p.evaluate('__box.lclose()'); } } catch (e) {}
   const s = await b.newPage({viewport: {width: 1200, height: 400}});
   await s.setContent(`<body style="margin:0;background:#eee6da;font:15px sans-serif;color:#3b2f2a"><div style="display:grid;grid-template-columns:repeat(2,572px);gap:12px;padding:12px">` +
+    wide.map(w => `<div><div style="padding:2px 4px">${w.name}</div><img width=572 src="data:image/png;base64,${w.img}"></div>`).join('') +
     cells.map((c, i) => `<div><div style="padding:2px 4px">${i + 1}. ${c.name.replace(/</g, '&lt;')}</div><img width=286 src="data:image/png;base64,${c.two[0]}"><img width=286 src="data:image/png;base64,${c.two[1]}"></div>`).join('') + '</div></body>');
   await s.screenshot({path: out, fullPage: true});
   if (errs.length) console.error('網頁錯誤：' + errs.join(' | '));

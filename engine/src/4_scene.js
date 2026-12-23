@@ -171,7 +171,9 @@ function settle(obj, sx, sz, rot){ obj.rotation.y = rot; obj.updateMatrixWorld(t
 const _yield = () => new Promise(r => setTimeout(r, 0));
 for (const [i, it] of items.entries()){
   const kind = THINGS[it.thing || it.type] ? (it.thing || it.type) : 'ticket', made = (() => { const _t = performance.now(), m = THINGS[kind](it); if (R.merge !== false) m.saved = mergeStatic(m.obj); (window.__tm = window.__tm || []).push([kind, Math.round(performance.now() - _t), m.saved]); return m; })();
-  const holder = new THREE.Group(), inner = made.obj; holder.add(inner);
+  // face：轉幾度（繞直立的軸）。拿起來第一眼看到的是朝 +z 的那一面；側面才好看的東西（鯨魚、魚、車），轉 90 讓側面朝前
+  let inner = made.obj; if (typeof it.face === 'number' && it.face){ const w = new THREE.Group(); w.add(inner); inner.rotation.y += it.face*Math.PI/180; inner = w; }
+  const holder = new THREE.Group(); holder.add(inner);
   const bb = new THREE.Box3().setFromObject(inner), sz = bb.getSize(new THREE.Vector3());
   const k = Math.min(Math.min(2.15/sz.x, 1.9/sz.z), (BH - .45)/sz.y, 1); inner.scale.setScalar(k);
 // 純享版又不給切換：吊牌永遠看不到，就不做了（以前每樣東西都揹著一張隱形吊牌）；拿起來時的大小照舊用東西本身量

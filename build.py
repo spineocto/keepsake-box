@@ -12,6 +12,8 @@ m = list(re.finditer(r'export\{([^}]*)\};?', three))[-1]
 pairs = [x.strip().split(' as ') for x in m.group(1).split(',')]
 three = '(()=>{' + three[:m.start()] + ';window.__THREE=Object.freeze({' + ','.join(f'{b}:{a}' for a, b in pairs) + '});' + three[m.end():] + '})();'
 three = three.replace('</script', '<\\/script')
+WARNS = []
+def warn(m): WARNS.append(m); print('提醒：' + m, file=sys.stderr)
 SHEET = '--sheet' in sys.argv
 sys.argv = [a for a in sys.argv if a != '--sheet']
 if len(sys.argv) < 3: sys.exit('用法：python3 build.py 配方.json 輸出.html [--sheet]')
@@ -36,6 +38,28 @@ except json.JSONDecodeError as e:
   try: r = json.loads(_lead0(_src)); print('提醒：配方裡有寫成 .5 的數字，JSON 要寫 0.5；這次已經自動補上了。', file=sys.stderr)
   except json.JSONDecodeError: sys.exit(f'配方不是合法的 JSON：第 {e.lineno} 行第 {e.colno} 個字附近，{e.msg}')
 rdir = os.path.dirname(os.path.abspath(sys.argv[1]))
+# 照片可以直接寫檔案路徑（相對於配方所在的資料夾）：build 時讀進來變成 data:，成品還是一個離線檔
+import base64, mimetypes
+_IMGX = ('.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg', '.avif', '.bmp')
+def _inline(v, where):
+  if not isinstance(v, str) or v.startswith('data:') or '://' in v or v.lstrip().startswith('<'): return v
+  if not v.lower().endswith(_IMGX): return v
+  pth = v if os.path.isabs(v) else os.path.join(rdir, v)
+  if not os.path.isfile(pth): warn(f'{where} 的圖「{v}」找不到（路徑從配方所在的資料夾算起），會是空白的'); return v
+  mt = mimetypes.guess_type(pth)[0] or 'image/jpeg'
+  raw = open(pth, 'rb').read()
+  if len(raw) > 3*1024*1024: warn(f'{where} 的圖「{v}」有 {len(raw)//1024//1024} MB，整盒會變大；縮小一點再放會比較好開')
+  return f'data:{mt};base64,' + base64.b64encode(raw).decode()
+def _walk_imgs(o, path):
+  if isinstance(o, dict):
+    for k, v in list(o.items()):
+      here_p = f'{path}.{k}' if path else k
+      if k in ('photo', 'image') and isinstance(v, str): o[k] = _inline(v, here_p)
+      elif k == 'frames' and isinstance(v, list): o[k] = [_inline(x, f'{here_p}[{i}]') for i, x in enumerate(v)]
+      else: _walk_imgs(v, here_p)
+  elif isinstance(o, list):
+    for i, v in enumerate(o): _walk_imgs(v, f'{path}[{i}]')
+_walk_imgs(r, '')
 src = os.path.join(here, 'engine', 'src'); parts = [os.path.join(src, f) for f in sorted(os.listdir(src)) if f[0].isdigit()]
 # 配方的 "scripts": ["我們的小東西.js"]：自己寫的物件（THINGS.xxx = it => ({obj, h})），路徑相對於配方，插在內建物件之後、場景之前
 extra = [os.path.join(rdir, x) for x in r.get('scripts', [])]
@@ -49,11 +73,10 @@ html = ''.join(code)
 known = set(re.findall(r'THINGS\.(\w+)\s*=', html))
 for i, it in enumerate(r.get('items', [])):
   k = it.get('thing') or it.get('type')
-  if k not in known: print(f'提醒：items[{i}]（{it.get("title") or it.get("label") or ""}）的 thing「{k}」不存在，畫不出來（會先用一張票根佔位，記得改掉）。可用的有：{", ".join(sorted(known))}', file=sys.stderr)
+  if k is not None and k not in known: sys.exit(f'items[{i}]（{it.get("title") or it.get("label") or ""}）的 thing「{k}」不存在，這次沒有做出盒子（不然它會變成一張莫名其妙的票根）。可用的有：{", ".join(sorted(known))}')
+  if k is None: print(f'提醒：items[{i}]（{it.get("title") or it.get("label") or ""}）沒寫 thing，會做成票根', file=sys.stderr)
   if len(str(it.get('note', ''))) > 80: print(f'提醒：items[{i}] 的悄悄話有 {len(str(it["note"]))} 個字，背面可能放不下，長的話寫進信裡', file=sys.stderr)
 # 其他寫錯會默默換掉的名字：小畫、印章圖案、動物起點、材質；還有沒給圖的相片類
-WARNS = []
-def warn(m): WARNS.append(m); print('提醒：' + m, file=sys.stderr)
 scenes = set(re.findall(r"FILM_SCENES\.(\w+)\s*=", html)) | set(re.findall(r"FILM_SCENES\[['\"]([^'\"]+)['\"]\]\s*=", html))
 sm = re.search(r'const STAMPS = \{(.{0,6000})', html, re.S); stamps = set(re.findall(r'(\w+)\s*:\s*\(', sm.group(1)[:sm.group(1).find('\n};') if '\n};' in sm.group(1) else 6000])) if sm else set()
 pm = re.search(r'const CRITTER_PRESETS = \{(.*?)\n\};', html, re.S); presets = set(re.findall(r'^\s+(\w+):\s*\{', pm.group(1), re.M)) if pm else set()

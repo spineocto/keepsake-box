@@ -39,7 +39,7 @@ def subset(data, cps):
     except ImportError:
         if not getattr(subset, '_warned', False):
             subset._warned = True
-            sys.stderr.write('提醒：沒有安裝 fonttools / brotli，字體會整包塞進去，檔案會很胖（約 2.5 MB）。執行 pip install fonttools brotli 再 build 一次會小很多。\n')
+            sys.stderr.write('提醒：沒有安裝 fonttools / brotli，字體會整包塞進去，檔案會很胖（約 2.5 MB）。執行下面這行（就是你剛剛用來跑 build 的那個 python）再 build 一次會小很多：\n  ' + '"' + sys.executable + '" -m pip install fonttools brotli\n')
         return None
     try:
         f = TTFont(io.BytesIO(data))
