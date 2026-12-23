@@ -65,6 +65,11 @@
     const pnl = (w, h, c, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({color:c, side:THREE.DoubleSide})); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); };
     pnl(9, 6, new THREE.Color('#fff0dc').multiplyScalar(5), -6, 5, 5); pnl(3, 8, new THREE.Color('#dfe8ff').multiplyScalar(2.2), 8, 2, -4); pnl(14, 14, new THREE.Color('#e8dccb').multiplyScalar(1.1), 0, -5.9, 0);
     const pm = new THREE.PMREMGenerator(renderer); _env = pm.fromScene(env, .14).texture; pm.dispose(); return _env; };
+  let _lenv = null; // 液體用的環境：頭頂一片亮、側邊一扇窗，表面才像一面暗暗的鏡子
+  const liquidEnv = () => { if (_lenv) return _lenv; const env = new THREE.Scene(); env.add(new THREE.Mesh(new THREE.BoxGeometry(20, 12, 20), new THREE.MeshBasicMaterial({color:'#3a3430', side:THREE.BackSide})));
+    const pnl = (w, h, c, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({color:c, side:THREE.DoubleSide})); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); };
+    pnl(7, 7, new THREE.Color('#fff4e4').multiplyScalar(3.2), 0, 5.9, 2); pnl(2.2, 3.2, new THREE.Color('#eef3ff').multiplyScalar(4), -3, 4, 7); pnl(2.2, 3.2, new THREE.Color('#eef3ff').multiplyScalar(4), 0, 4, 7.5);
+    const pm = new THREE.PMREMGenerator(renderer); _lenv = pm.fromScene(env, .02).texture; pm.dispose(); return _lenv; };
   const glazeMaps = {};
   const glazeTex = (col, seed) => glazeMaps[col] || (glazeMaps[col] = canvasTex(512, 512, (g, w, h) => { const r = rnd(seed*7 + 4); g.fillStyle = col; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 26; i++){ const rr = 60 + r()*110, c = r() < .5 ? 'rgba(255,255,252,.18)' : `rgba(${mixC(col, '#8a6a40', .25).slice(1).match(/../g).map(x => parseInt(x, 16)).join(',')},.12)`; tile(w, h, r()*w, r()*h, rr, (x, y) => { const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr*2, rr*2); }); }
@@ -115,6 +120,38 @@
     trace(sh, p.circle ? ring(p.circle[0], p.circle[1], p.circle[2], false) : (p.outline || [[-.3, -.3], [.3, -.3], [0, .3]]));
     (p.holes || []).forEach(h => { const hp = new THREE.Path(); trace(hp, h.length === 3 && typeof h[0] === 'number' ? ring(h[0], h[1], h[2], true) : h); sh.holes.push(hp); });
     return sh; }
+  // 倒進去的液體："fill": "#顏色" 或 {color, level, foam, clear}，只給轉一圈的容器用
+  //   平平亮亮的表面會反射燈和杯口；貼著杯壁一圈彎月往上爬；中間深、靠邊淡
+  //   level 0～1 是多滿（預設 .82）；foam "ring" 杯邊一圈泡、"top" 整片奶泡、"crema" 咖啡油脂；clear 0～1 越大越透（茶、果汁）
+  function pour(m, p){ const F = typeof p.fill === 'string' ? {color:p.fill} : p.fill, prof = latheProf(p), ys = prof.map(q => q[1]);
+    const top = Math.max(...ys); let it = prof.length - 1; while (it > 0 && prof[it][0] < 1e-4) it--; const last = prof[prof.length - 1];
+    const floor = last[0] < 1e-4 && prof.length > 2 ? last[1] : Math.min(...ys), lv = F.level ?? .82, yL = floor + (top - floor)*Math.min(.98, Math.max(.05, lv));
+    const wallAt = y => { const cross = []; for (let i = 1; i < prof.length; i++){ const [r0, a] = prof[i - 1], [r1, b] = prof[i]; if ((a - y)*(b - y) <= 0 && a !== b){ const r = r0 + (r1 - r0)*(y - a)/(b - a); if (r > 1e-3) cross.push(r); } } return cross.length ? Math.min(...cross) : 0; };
+    const rIn = wallAt(yL); if (!rIn) return; const men = Math.min(.035, rIn*.06), wm = Math.max(.012, rIn*.05), pts = [], rTop = wallAt(yL + men*1.15) || rIn, rBot = wallAt(yL - men*2) || rIn;
+    for (let k = 0; k <= 40; k++){ const r = rIn*(1 - Math.pow(1 - k/40, 1)); pts.push(V2(Math.min(r, rIn*.999), men*Math.exp(-(rIn - r)/wm))); }
+    pts.push(V2(Math.max(rIn, rTop)*1.012, men*1.15)); pts.push(V2(Math.max(rIn, rBot)*1.012, -men*2));
+    pts.reverse(); const geo = new THREE.LatheGeometry(pts, 96), P = geo.attributes.position, uv = geo.attributes.uv;
+    for (let i = 0; i < P.count; i++) uv.setXY(i, P.getX(i)/rIn*.5 + .5, P.getZ(i)/rIn*.5 + .5);
+    const c = new THREE.Color(F.color || '#5a3a24'), hsl = {}; c.getHSL(hsl); const deep = c.clone().multiplyScalar(.74), edge = c.clone().lerp(new THREE.Color().setHSL(hsl.h, hsl.s*.75, Math.min(.85, hsl.l + .14)), .6);
+    const hx = x => '#' + x.getHexString(), foam = F.foam, sd = (p._i || 0)*31 + 5, cream = F.foamColor || hx(new THREE.Color('#f6ead8').lerp(c, .12));
+    const paint = rough => canvasTex(512, 512, (g, w, h) => { const r = rnd(sd); const cx = w/2, R0 = w/2;
+      if (rough){ g.fillStyle = '#141414'; g.fillRect(0, 0, w, h); } else { const gr = g.createRadialGradient(cx, cx, 0, cx, cx, R0); gr.addColorStop(0, hx(deep)); gr.addColorStop(.62, hx(c)); gr.addColorStop(.93, hx(edge)); gr.addColorStop(1, hx(edge)); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
+      const blob = (x, y, rr, col, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = a; g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr*2, rr*2); g.globalAlpha = 1; };
+      const fcol = rough ? '#d8d8d8' : cream, ring = (r0, r1, col, a) => { const gr = g.createRadialGradient(cx, cx, R0*r0, cx, cx, R0*r1); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, col); g.globalAlpha = a; g.fillStyle = gr; g.beginPath(); g.arc(cx, cx, R0, 0, 7); g.fill(); g.globalAlpha = 1; };
+      const fleck = (n, d0, d1, s0, s1, cols, a) => { for (let i = 0; i < n; i++){ const an = r()*6.283, d = R0*(d0 + (d1 - d0)*Math.sqrt(r())); blob(cx + Math.cos(an)*d, cx + Math.sin(an)*d, s0 + r()*(s1 - s0), cols[Math.floor(r()*cols.length)], a); } };
+      if (foam === 'top'){ // 整片奶泡：中間奶白，靠杯邊透出一圈咖啡色，細細的泡
+        g.fillStyle = fcol; g.beginPath(); g.arc(cx, cx, R0, 0, 7); g.fill();
+        if (!rough){ ring(.72, 1, hx(c), .85); ring(.9, 1, hx(deep), .5); fleck(500, .0, .98, 3, 10, ['#ffffff', hx(new THREE.Color(cream).lerp(c, .18))], .22); } }
+      else if (foam === 'crema'){ // 咖啡油脂：一整片榛果色，細細的斑紋，杯邊深一點
+        if (!rough){ const t = c.clone().lerp(new THREE.Color('#b77a40'), .7); g.fillStyle = hx(t); g.fillRect(0, 0, w, h);
+          fleck(1600, 0, 1, 2, 6, [hx(t.clone().lerp(new THREE.Color('#e2b07a'), .5)), hx(t.clone().multiplyScalar(.85))], .09); ring(.78, 1, hx(t.clone().multiplyScalar(.62)), .7); }
+        else { g.fillStyle = '#a0a0a0'; g.fillRect(0, 0, w, h); } }
+      else if (foam === 'ring'){ // 杯邊一圈泡：一團一團擠在杯壁
+        fleck(rough ? 500 : 700, .8, 1, 3, 10, rough ? ['#e0e0e0'] : [fcol, hx(new THREE.Color(cream).lerp(c, .3))], rough ? .6 : .38); ring(.86, 1, rough ? '#d0d0d0' : fcol, .5); }
+    }, null, rough);
+    const clear = F.clear ?? 0, mat = new THREE.MeshPhysicalMaterial({map:paint(false), roughnessMap:foam ? paint(true) : null, roughness:foam ? 1 : .05, metalness:0, clearcoat:foam === 'top' ? 0 : 1, clearcoatRoughness:.03, envMap:liquidEnv(), envMapIntensity:1, transparent:clear > 0, opacity:1 - clear*.45, depthWrite:clear < .5, side:THREE.FrontSide});
+    for (const t of [mat.map, mat.roughnessMap]) if (t){ t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; }
+    const lm = new THREE.Mesh(geo, mat); lm.position.y = yL + (m.userData.sdfOff || 0); lm.castShadow = false; lm.receiveShadow = true; lm.userData.liquid = true; m.add(lm); }
   function partGeo(p){ const s = p.size || [.5, .5, .5], hi = p._hi ? 2.5 : 1; let g;
     switch (p.shape){
       case 'capsule': g = new THREE.CapsuleGeometry(s[0], s[1] ?? s[0], Math.round(10*hi), Math.round(28*hi)); break;
@@ -586,6 +623,7 @@ float fbm(vec3 p){ return vn(p)*.5 + vn(p*2.03 + 7.1)*.28 + vn(p*4.1 + 3.3)*.15 
       if (mn === 'crossstitch' && p.shape === 'extrude') crossStitch(m, p, pc);
       if (mn === 'satin' && p.shape === 'extrude') satinStitch(m, p, pc);
       if (p.pin && p.shape === 'extrude') addPin(m);
+      if (p.fill && p.shape === 'lathe') pour(m, p);
       // 扁的東西（鑰匙、餅乾）毛要按厚度算，不然會長成一把刷子
       { geo.computeBoundingBox(); const e = geo.boundingBox.getSize(new THREE.Vector3()), thin = Math.min(e.x, e.y, e.z); if (thin*2.5 < R*2) m.userData.furR = Math.max(thin*1.25, .2); }
       const tgt = p.on !== undefined ? byIndex[p.on] : null;
