@@ -116,7 +116,14 @@ THINGS.critter = (it) => {
   (S.spots || []).forEach((sp, i) => { const tgt = parts[sp.on || 'body'] || body, s = snap(tgt, V(...(sp.at || [0, 0, 1])), (sp.size || .12)*.7);
     const m = orient(blob(sp.size || .12, [1, 1, .4], matOf('spots', sp.color || '#ffffff', 20 + i), [0, 0, 0], .004, 20), s.n); m.position.copy(s.p); g.add(m); });
   // ---- 自由零件：角、圍巾、帽子、翅膀……任何東西。shape: sphere|box|cylinder|cone|capsule|torus；at 位置；size；rotate 角度；snap:'head' 會貼到頭上 ----
+  // 配件穿的是動物身上沒有的料子（針織、皮革、金屬、陶瓷……）：交給「自己拼」那一套做，料子一樣，針目、紋路一樣排得整齊
+  const NATIVE = m => !!CRITTER_MATS[_matAlias(m)] || ['toy', 'felt', 'crochet', 'wood', 'clay'].includes(_matAlias(m));
   (S.extras || []).forEach((x, i) => { const sz = [].concat(x.size || .2), a = sz[0], b = sz[1] ?? a, c = sz[2] ?? a; let geo;
+    if (x.material && !NATIVE(x.material) && window.buildParts){
+      const size = x.shape === 'cylinder' ? [a, c, b] : x.shape === 'cone' ? [a, b] : x.shape === 'capsule' || x.shape === 'torus' ? [a, b] : [a, b, c];
+      const pg = buildParts([Object.assign({}, x, {size, at:[0, 0, 0], rotate:undefined, snap:undefined, lump:x.lump ?? .004})], {material:x.material, color:x.color || base, seed:seed + 30 + i}).obj; pg.children[0].position.y = 0; // 拼的那一套會把東西放到地上，配件要留在原地
+      if (x.snap && parts[x.snap]){ const s = snap(parts[x.snap], V(...(x.at || [0, 1, 0])), x.sink ?? 0); pg.position.copy(s.p); } else pg.position.set(...(x.at || [0, 0, 0]));
+      if (x.rotate) pg.rotation.set(...x.rotate.map(d => d*Math.PI/180)); g.add(pg); return; }
     switch (x.shape){ case 'box': geo = new THREE.BoxGeometry(a, b, c, 4, 4, 4); break; case 'cylinder': geo = new THREE.CylinderGeometry(a, b, c, 32); break; case 'cone': geo = new THREE.ConeGeometry(a, b, 32); break;
       case 'capsule': geo = new THREE.CapsuleGeometry(a, b, 8, 20); break; case 'torus': geo = new THREE.TorusGeometry(a, b, 16, 48); break; default: geo = new THREE.SphereGeometry(1, 32, 24).scale(a, b, c); }
     const m = mesh(lumpy(geo, x.lump ?? .004, seed + i), MAT(x.material || matName, x.color || base, 30 + i));
