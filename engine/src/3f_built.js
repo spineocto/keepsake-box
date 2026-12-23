@@ -48,7 +48,7 @@
     toy: (c, s) => { const m = plushMat(plushTex(c, s), c); m.bumpMap = pileBump().clone(); m.bumpMap.repeat.set(6, 3); m.bumpMap.needsUpdate = true;
       return {mat:m, dress:(mm) => edgeFuzz(mm, c, {len:.035, layers:8, rep:[30, 15]}), uv:[3.2, 1.6]}; },
   };
-  // ---- 金屬（底子是魚魚十字繡徽章背後那根別針的銀）：真的金屬，顏色就是金屬本身的顏色（銀 #e4e6ea、金 #e2c27a、黃銅 #c9a25a、紅銅 #c98a62）
+  // ---- 金屬（底子是 octo 十字繡徽章背後那根別針的銀）：真的金屬，顏色就是金屬本身的顏色（銀 #e4e6ea、金 #e2c27a、黃銅 #c9a25a、紅銅 #c98a62）
   // 表面有很細的手磨髮絲紋和幾道淺刮痕，邊緣反著柔柔的光；花紋是刻進去的（顏色變暗、往下凹一點）
   const metalTex = (col, seed) => canvasTex(512, 512, (g, w, h) => { const r = rnd(seed*3 + 9); g.fillStyle = col; g.fillRect(0, 0, w, h);
       for (let i = 0; i < 900; i++){ const y = r()*h, x = r()*w, l = 40 + r()*200; g.strokeStyle = r() < .5 ? 'rgba(255,255,255,.07)' : 'rgba(30,30,40,.06)'; g.lineWidth = .6 + r()*.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + (r() - .5)*1.5); g.stroke(); g.beginPath(); g.moveTo(x - w, y); g.lineTo(x - w + l, y); g.stroke(); }
