@@ -52,7 +52,8 @@ for i, it in enumerate(r.get('items', [])):
   if k not in known: print(f'提醒：items[{i}]（{it.get("title") or it.get("label") or ""}）的 thing「{k}」不存在，畫不出來（會先用一張票根佔位，記得改掉）。可用的有：{", ".join(sorted(known))}', file=sys.stderr)
   if len(str(it.get('note', ''))) > 80: print(f'提醒：items[{i}] 的悄悄話有 {len(str(it["note"]))} 個字，背面可能放不下，長的話寫進信裡', file=sys.stderr)
 # 其他寫錯會默默換掉的名字：小畫、印章圖案、動物起點、材質；還有沒給圖的相片類
-def warn(m): print('提醒：' + m, file=sys.stderr)
+WARNS = []
+def warn(m): WARNS.append(m); print('提醒：' + m, file=sys.stderr)
 scenes = set(re.findall(r"FILM_SCENES\.(\w+)\s*=", html)) | set(re.findall(r"FILM_SCENES\[['\"]([^'\"]+)['\"]\]\s*=", html))
 sm = re.search(r'const STAMPS = \{(.{0,6000})', html, re.S); stamps = set(re.findall(r'(\w+)\s*:\s*\(', sm.group(1)[:sm.group(1).find('\n};') if '\n};' in sm.group(1) else 6000])) if sm else set()
 pm = re.search(r'const CRITTER_PRESETS = \{(.*?)\n\};', html, re.S); presets = set(re.findall(r'^\s+(\w+):\s*\{', pm.group(1), re.M)) if pm else set()
@@ -72,7 +73,7 @@ for i, it in enumerate(r.get('items', [])):
   k = it.get('thing') or it.get('type'); nm = f'items[{i}]（{it.get("title") or it.get("caption") or k}）'
   sc = it.get('scene')
   if sc and sc not in scenes: warn(f'{nm} 的 scene「{sc}」沒有人畫過（引擎不附現成的圖），會是一張空白相紙。要嘛放 photo，要嘛在 scripts 裡寫 FILM_SCENES.{sc} = (g, w, h, r) => {{…}}')
-  if k in ('polaroid', 'postcard', 'slide') and not it.get('photo') and not sc: warn(f'{nm} 沒有圖，會是一張空白相紙。放一張你們的照片，或自己畫一張（見 RECIPE.md「圖從哪裡來」）')
+  if k in ('polaroid', 'postcard', 'slide') and not it.get('photo') and not sc: warn(f'{nm} 沒有圖，會是一張空白相紙。可以放照片，或放你自己畫的圖（SVG、畫圖工具都行，見 RECIPE.md「圖從哪裡來」）')
   if k == 'film':
     fr = (it.get('film') or {}).get('frames') or []
     if not fr or any(not (img(f) or f in scenes) for f in fr): warn(f'{nm} 的膠片有格子沒有圖，會是空白的')
@@ -124,6 +125,36 @@ css = mb.font_css(text); css = css[0] if isinstance(css, tuple) else css
 html = html.replace('/*THREE*/', three, 1).replace('/*RECIPE*/{}/*END*/', '/*RECIPE*/' + json.dumps(r, ensure_ascii=False).replace('</', '<\\/') + '/*END*/', 1).replace('/*FONTS*/ /*ENDFONTS*/', '/*FONTS*/' + css + '/*ENDFONTS*/', 1)
 html = html.replace('<title>A gift</title>', '<title>' + (r.get('title') or 'A gift') + '</title>')
 open(sys.argv[2], 'w', encoding='utf-8').write(html); print(len(html)//1024, 'KB')
+# 小帳：這盒有什麼。看不到圖的時候，至少對一次帳
+def _mats(it):
+  ms = []
+  def add(m):
+    if m and m not in ms: ms.append(m)
+  add(it.get('material'))
+  c = it.get('critter') or {}; add(c.get('material'))
+  for v in (c.get('materials') or {}).values(): add(v)
+  for x in c.get('extras') or []: add(x.get('material'))
+  for p in it.get('parts') or []: add(p.get('material'))
+  subs = list(it.get('riders') or [])
+  for k in ('inside', 'center'):
+    sp = it.get(k); subs += sp if isinstance(sp, list) else [sp]
+  for sp in subs:
+    if isinstance(sp, dict):
+      add(sp.get('material'))
+      for p in sp.get('parts') or []: add(p.get('material'))
+  return ms
+_items = r.get('items', [])
+print(f'這盒有 {len(_items)} 樣：')
+for i, it in enumerate(_items):
+  k = it.get('thing') or it.get('type') or 'ticket'
+  t = it.get('title') or it.get('caption') or ''
+  ms = _mats(it); extra = []
+  if any(p.get('fill') for p in it.get('parts') or []): extra.append('有液體')
+  if any(p.get('shape') == 'flame' for p in it.get('parts') or []): extra.append('有火')
+  if any(p.get('engrave') for p in it.get('parts') or []): extra.append('有刻字')
+  if it.get('note'): extra.append('背面有悄悄話')
+  print(f'  {i + 1}. {t or "（沒有名字）"}｜{k}' + (f'｜{"、".join(ms)}' if ms else '') + (f'｜{"、".join(extra)}' if extra else ''))
+print(f'信：{"有" if r.get("letter") is not False else "沒有"}　提醒：{len(WARNS)} 條' + ('（在上面，被退回預設或會變空白的都在裡面）' if WARNS else ''))
 
 CHECK = """自己對照一遍（看不到圖的時候也照這個想）：
   - 有沒有零件浮在表面外、或整個埋進去看不見（例如腳藏在身體底下）
@@ -135,11 +166,13 @@ if SHEET:
   import subprocess, shutil
   out = os.path.splitext(sys.argv[2])[0] + '_sheet.png'
   ok = False
-  if shutil.which('node'):
+  if not shutil.which('node'): print('沒拍成聯絡表：找不到 node。', file=sys.stderr)
+  else:
     try:
       res = subprocess.run(['node', os.path.join(here, 'sheet.js'), os.path.abspath(sys.argv[2]), out], timeout=900)
       ok = res.returncode == 0
-    except subprocess.TimeoutExpired: print('拍聯絡表超時了', file=sys.stderr)
+      if not ok: print('沒拍成聯絡表（原因在上面那幾行）。', file=sys.stderr)
+    except subprocess.TimeoutExpired: print('沒拍成聯絡表：超時了。', file=sys.stderr)
   if ok: print('聯絡表：' + out + '（每一樣左邊正面、右邊側面）')
-  else: print('沒拍成聯絡表（需要 node 和 playwright：npm i playwright && npx playwright install chromium）。', file=sys.stderr)
+  else: print('看不到圖的時候，就用下面這份清單和上面那張小帳自己對一遍。', file=sys.stderr)
   print(CHECK)

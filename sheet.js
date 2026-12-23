@@ -4,7 +4,11 @@ const path = require('path');
 let chromium; try { ({chromium} = require('playwright')); } catch (e) { console.error('找不到 playwright：npm i playwright && npx playwright install chromium'); process.exit(2); }
 const [html, out] = [path.resolve(process.argv[2] || ''), process.argv[3] || 'sheet.png'];
 (async () => {
-  const b = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
+  let b; try { b = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']}); }
+  catch (e) { const m = String(e.message || e); console.error('瀏覽器起不來：' + m.split('\n').slice(0, 6).join('\n'));
+    if (/Executable doesn't exist|playwright install/i.test(m)) console.error('→ 瀏覽器還沒下載：npx playwright install chromium');
+    else if (/shared librar|error while loading|exit(ed)? (code )?127|missing dependencies|Host system is missing/i.test(m)) console.error('→ 系統少了瀏覽器要的函式庫：npx playwright install --with-deps chromium（可能要 sudo）');
+    process.exit(3); }
   const p = await b.newPage({viewport: {width: 900, height: 640}});
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('file://' + html); await p.addStyleTag({content: '#whisper{display:none!important}'}); await p.evaluate('window.__whenReady'); await p.waitForTimeout(1200);

@@ -2,43 +2,25 @@
   "to": "你",
   "from": "我",
   "tags": false,
-  "box": {
-    "fit": 0.92
-  },
-  "colors": {
-    "lining": "#a9b9c9",
-    "bed": "#d9cbb8"
-  },
+  "box": {"fit": 0.92},
+  "colors": {"lining": "#a9b9c9", "bed": "#d9cbb8"},
   "items": [
     {
       "thing": "critter",
       "title": "長毛小狗",
-      "critter": {
-        "preset": "dog",
-        "material": "plush",
-        "color": "#3a3335",
-        "belly": "#f1ebe1"
-      },
+      "critter": {"preset": "dog", "material": "plush", "color": "#3a3335", "belly": "#f1ebe1"},
       "note": "毛絨長毛：黑色的身體、白色的肚子，眼睛鼻子周圍的毛會自己變短。"
     },
     {
       "thing": "critter",
       "title": "長毛貓",
-      "critter": {
-        "preset": "cat",
-        "material": "plush",
-        "color": "#d9a066"
-      },
+      "critter": {"preset": "cat", "material": "plush", "color": "#d9a066"},
       "note": "換一個顏色就是另一隻。"
     },
     {
       "thing": "critter",
       "title": "白熊",
-      "critter": {
-        "preset": "bear",
-        "material": "plush",
-        "color": "#efe8dc"
-      },
+      "critter": {"preset": "bear", "material": "plush", "color": "#efe8dc"},
       "note": "白色的毛絨熊。"
     }
   ],

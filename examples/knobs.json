@@ -1,250 +1,108 @@
 {
- "to": "你",
- "from": "我",
- "title": "旋鈕",
- "tags": false,
- "tag": false,
- "letter": false,
- "lid": {
-  "title": "旋鈕湊材質"
- },
- "items": [
-  {
-   "thing": "built",
-   "title": "陶瓷（原本）",
-   "material": "ceramic",
-   "color": "#f3efe8",
-   "parts": [
+  "to": "你",
+  "from": "我",
+  "title": "旋鈕",
+  "tags": false,
+  "tag": false,
+  "letter": false,
+  "lid": {"title": "旋鈕湊材質"},
+  "items": [
     {
-     "shape": "sphere",
-     "size": [
-      0.35,
-      0.35,
-      0.35
-     ]
-    }
-   ],
-   "note": "原本的陶瓷"
-  },
-  {
-   "thing": "built",
-   "title": "亮面瓷珠",
-   "material": "ceramic",
-   "color": "#f3efe8",
-   "parts": [
-    {
-     "shape": "sphere",
-     "size": [
-      0.35,
-      0.35,
-      0.35
-     ]
-    }
-   ],
-   "gloss": 1,
-   "glow": 0.3,
-   "note": "陶瓷 ＋ gloss 1 ＋ glow .3"
-  },
-  {
-   "thing": "built",
-   "title": "黏土（原本）",
-   "material": "clay",
-   "color": "#c9b6e0",
-   "parts": [
-    {
-     "shape": "box",
-     "size": [
-      0.9,
-      0.36,
-      0.6
-     ],
-     "lump": 0.004
-    }
-   ],
-   "note": "原本的黏土"
-  },
-  {
-   "thing": "built",
-   "title": "手工皂",
-   "material": "clay",
-   "color": "#c9b6e0",
-   "parts": [
-    {
-     "shape": "box",
-     "size": [
-      0.9,
-      0.36,
-      0.6
-     ],
-     "lump": 0.004
-    }
-   ],
-   "glow": 0.6,
-   "gloss": 0.3,
-   "note": "黏土 ＋ glow .6 ＋ gloss .3"
-  },
-  {
-   "thing": "built",
-   "title": "黏土小鴨（原本）",
-   "material": "clay",
-   "color": "#f2d23a",
-   "parts": [
-    {
-     "shape": "sphere",
-     "size": [
-      0.42,
-      0.36,
-      0.36
-     ]
+      "thing": "built",
+      "title": "陶瓷（原本）",
+      "material": "ceramic",
+      "color": "#f3efe8",
+      "parts": [{"shape": "sphere", "size": [0.35, 0.35, 0.35]}],
+      "note": "原本的陶瓷"
     },
     {
-     "shape": "sphere",
-     "size": [
-      0.24,
-      0.24,
-      0.24
-     ],
-     "at": [
-      0.25,
-      0.42,
-      0
-     ]
+      "thing": "built",
+      "title": "亮面瓷珠",
+      "material": "ceramic",
+      "color": "#f3efe8",
+      "parts": [{"shape": "sphere", "size": [0.35, 0.35, 0.35]}],
+      "gloss": 1,
+      "glow": 0.3,
+      "note": "陶瓷 ＋ gloss 1 ＋ glow .3"
     },
     {
-     "shape": "cone",
-     "size": [
-      0.08,
-      0.14,
-      0.08
-     ],
-     "at": [
-      0.5,
-      0.42,
-      0
-     ],
-     "rotate": [
-      0,
-      0,
-      -90
-     ],
-     "color": "#f2a33a"
+      "thing": "built",
+      "title": "黏土（原本）",
+      "material": "clay",
+      "color": "#c9b6e0",
+      "parts": [{"shape": "box", "size": [0.9, 0.36, 0.6], "lump": 0.004}],
+      "note": "原本的黏土"
+    },
+    {
+      "thing": "built",
+      "title": "手工皂",
+      "material": "clay",
+      "color": "#c9b6e0",
+      "parts": [{"shape": "box", "size": [0.9, 0.36, 0.6], "lump": 0.004}],
+      "glow": 0.6,
+      "gloss": 0.3,
+      "note": "黏土 ＋ glow .6 ＋ gloss .3"
+    },
+    {
+      "thing": "built",
+      "title": "黏土小鴨（原本）",
+      "material": "clay",
+      "color": "#f2d23a",
+      "parts": [
+        {"shape": "sphere", "size": [0.42, 0.36, 0.36]},
+        {"shape": "sphere", "size": [0.24, 0.24, 0.24], "at": [0.25, 0.42, 0]},
+        {
+          "shape": "cone",
+          "size": [0.08, 0.14, 0.08],
+          "at": [0.5, 0.42, 0],
+          "rotate": [0, 0, -90],
+          "color": "#f2a33a"
+        }
+      ],
+      "note": "原本的黏土"
+    },
+    {
+      "thing": "built",
+      "title": "塑膠小鴨",
+      "material": "clay",
+      "color": "#f2d23a",
+      "parts": [
+        {"shape": "sphere", "size": [0.42, 0.36, 0.36]},
+        {"shape": "sphere", "size": [0.24, 0.24, 0.24], "at": [0.25, 0.42, 0]},
+        {
+          "shape": "cone",
+          "size": [0.08, 0.14, 0.08],
+          "at": [0.5, 0.42, 0],
+          "rotate": [0, 0, -90],
+          "color": "#f2a33a"
+        }
+      ],
+      "gloss": 0.75,
+      "note": "黏土 ＋ gloss .75"
+    },
+    {
+      "thing": "built",
+      "title": "黏土蠟燭（原本）",
+      "material": "clay",
+      "color": "#efe2c4",
+      "parts": [
+        {"shape": "cylinder", "size": [0.32, 0.9, 0.32]},
+        {"shape": "cylinder", "size": [0.012, 0.12, 0.012], "at": [0, 0.5, 0], "color": "#3a2e26"}
+      ],
+      "note": "原本的黏土"
+    },
+    {
+      "thing": "built",
+      "title": "蠟燭",
+      "material": "clay",
+      "color": "#efe2c4",
+      "parts": [
+        {"shape": "cylinder", "size": [0.32, 0.9, 0.32]},
+        {"shape": "cylinder", "size": [0.012, 0.12, 0.012], "at": [0, 0.5, 0], "color": "#3a2e26"}
+      ],
+      "glow": 0.85,
+      "gloss": 0.2,
+      "note": "黏土 ＋ glow .85 ＋ gloss .2"
     }
-   ],
-   "note": "原本的黏土"
-  },
-  {
-   "thing": "built",
-   "title": "塑膠小鴨",
-   "material": "clay",
-   "color": "#f2d23a",
-   "parts": [
-    {
-     "shape": "sphere",
-     "size": [
-      0.42,
-      0.36,
-      0.36
-     ]
-    },
-    {
-     "shape": "sphere",
-     "size": [
-      0.24,
-      0.24,
-      0.24
-     ],
-     "at": [
-      0.25,
-      0.42,
-      0
-     ]
-    },
-    {
-     "shape": "cone",
-     "size": [
-      0.08,
-      0.14,
-      0.08
-     ],
-     "at": [
-      0.5,
-      0.42,
-      0
-     ],
-     "rotate": [
-      0,
-      0,
-      -90
-     ],
-     "color": "#f2a33a"
-    }
-   ],
-   "gloss": 0.75,
-   "note": "黏土 ＋ gloss .75"
-  },
-  {
-   "thing": "built",
-   "title": "黏土蠟燭（原本）",
-   "material": "clay",
-   "color": "#efe2c4",
-   "parts": [
-    {
-     "shape": "cylinder",
-     "size": [
-      0.32,
-      0.9,
-      0.32
-     ]
-    },
-    {
-     "shape": "cylinder",
-     "size": [
-      0.012,
-      0.12,
-      0.012
-     ],
-     "at": [
-      0,
-      0.5,
-      0
-     ],
-     "color": "#3a2e26"
-    }
-   ],
-   "note": "原本的黏土"
-  },
-  {
-   "thing": "built",
-   "title": "蠟燭",
-   "material": "clay",
-   "color": "#efe2c4",
-   "parts": [
-    {
-     "shape": "cylinder",
-     "size": [
-      0.32,
-      0.9,
-      0.32
-     ]
-    },
-    {
-     "shape": "cylinder",
-     "size": [
-      0.012,
-      0.12,
-      0.012
-     ],
-     "at": [
-      0,
-      0.5,
-      0
-     ],
-     "color": "#3a2e26"
-    }
-   ],
-   "glow": 0.85,
-   "gloss": 0.2,
-   "note": "黏土 ＋ glow .85 ＋ gloss .2"
-  }
- ]
+  ]
 }

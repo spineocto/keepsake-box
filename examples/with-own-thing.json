@@ -1,47 +1,19 @@
 {
- "to": "你",
- "from": "我",
- "title": "給你的聖誕禮物盒",
- "lid": {
-  "title": "Merry Christmas",
-  "subtitle": "給 你",
-  "date": "12 · 25"
- },
- "wrap": {
-  "material": "stamped",
-  "stamp": {
-   "shapes": [
-    "star",
-    "snowflake"
-   ],
-   "spacing": 0.8,
-   "size": 1.25
-  }
- },
- "box": {
-  "fit": 0.86
- },
- "colors": {
-  "lining": "#a996c9",
-  "bed": "#d6c3b4"
- },
- "tags": false,
- "items": [
-  {
-   "thing": "candle",
-   "title": "小蠟燭",
-   "color": "#e8c9c0",
-   "note": "停電那晚\n我們點的那一根。"
-  }
- ],
- "letter": {
-  "greeting": "親愛的你：",
-  "body": "這是我替你準備的盒子。裡面每一樣東西，都是從我們一起過的日子裡挑出來的。\n\n慢慢拆，翻到背面，有我想對你說的話。",
-  "signoff": "聖誕快樂",
-  "signature": "我",
-  "date": "2026 · 12 · 25"
- },
- "scripts": [
-  "things/candle.js"
- ]
+  "to": "你",
+  "from": "我",
+  "title": "給你的聖誕禮物盒",
+  "lid": {"title": "Merry Christmas", "subtitle": "給 你", "date": "12 · 25"},
+  "wrap": {"material": "stamped", "stamp": {"shapes": ["star", "snowflake"], "spacing": 0.8, "size": 1.25}},
+  "box": {"fit": 0.86},
+  "colors": {"lining": "#a996c9", "bed": "#d6c3b4"},
+  "tags": false,
+  "items": [{"thing": "candle", "title": "小蠟燭", "color": "#e8c9c0", "note": "停電那晚\n我們點的那一根。"}],
+  "letter": {
+    "greeting": "親愛的你：",
+    "body": "這是我替你準備的盒子。裡面每一樣東西，都是從我們一起過的日子裡挑出來的。\n\n慢慢拆，翻到背面，有我想對你說的話。",
+    "signoff": "聖誕快樂",
+    "signature": "我",
+    "date": "2026 · 12 · 25"
+  },
+  "scripts": ["things/candle.js"]
 }
