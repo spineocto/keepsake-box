@@ -506,15 +506,20 @@ float fbm(vec3 p){ return vn(p)*.5 + vn(p*2.03 + 7.1)*.28 + vn(p*4.1 + 3.3)*.15 
   function engrave(m, p, col){ const E = typeof p.engrave === 'string' ? {text:p.engrave} : p.engrave; if (!E || !E.text) return;
     const geo = m.geometry; geo.computeBoundingBox(); const b = geo.boundingBox, sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
     const at = E.at || (p.shape === 'extrude' ? 'back' : 'bottom'), im = textImg(E.text, E.font), ar = im.width/im.height;
-    const side = at === 'back' ? [sz.x, sz.y] : [sz.x, sz.z], fit = (E.size || .62)*Math.min(side[0], side[1]*(at === 'back' ? 1 : 1)), dw = Math.min(fit*Math.max(1, ar)*.9, side[0]*.82), dh = Math.min(dw/ar, side[1]*.7), ww = dh*ar;
+    // 字要整個落在真正平的那一塊裡（杯底只量平的圈，不算往上彎的邊），再留一圈邊；預設佔那塊的六成
+    const k = E.size ?? .6; let ww, dh;
+    if (at === 'back' || p.shape === 'box' || p.shape === 'extrude'){ const side = at === 'back' ? [sz.x, sz.y] : [sz.x, sz.z]; ww = Math.min(side[0]*.8*k, side[1]*.8*k*ar); dh = ww/ar; }
+    else { let fr; if (p.shape === 'lathe'){ const pr = latheProf(p), y0 = Math.min(...pr.map(q => q[1])), tip = at === 'top' ? Math.max(...pr.map(q => q[1])) : y0; fr = Math.max(0, ...pr.filter(q => Math.abs(q[1] - tip) < .004).map(q => q[0])); }
+      else fr = Math.min(sz.x, sz.z)/2; if (fr < .05) fr = Math.min(sz.x, sz.z)*.25;
+      const diag = 2*fr*.85*k; ww = diag*ar/Math.sqrt(1 + ar*ar); dh = ww/ar; }
     const P = 4, cv = canvas(im.width + P*2, im.height + P*2), g = cv.getContext('2d'), inkC = E.color || mixC(col, '#1a120c', lightOf(col) > .55 ? .5 : .35), tint = (cc, a) => { const t = canvas(cv.width, cv.height), tg = t.getContext('2d'); tg.drawImage(im, P, P); tg.globalCompositeOperation = 'source-in'; tg.fillStyle = cc; tg.globalAlpha = a; tg.fillRect(0, 0, t.width, t.height); return t; };
     g.drawImage(tint('#ffffff', .5), 0, 2.5); g.drawImage(tint('#000000', .35), 0, -2); g.drawImage(tint(inkC, 1), 0, 0);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
     const dm = new THREE.MeshStandardMaterial({map:tex, transparent:true, roughness:.85, metalness:0, polygonOffset:true, polygonOffsetFactor:-2, depthWrite:false});
     const d = new THREE.Mesh(new THREE.PlaneGeometry(ww, dh), dm); d.userData.keep = true; d.castShadow = false;
-    if (at === 'back'){ d.position.set(c.x, c.y, b.min.z - .002); d.rotation.y = Math.PI; }
+    if (at === 'back'){ d.position.set(c.x, c.y, b.min.z - .0008); d.rotation.y = Math.PI; }
     else if (at === 'top'){ d.position.set(c.x, b.max.y + .002, c.z); d.rotation.x = -Math.PI/2; }
-    else { d.position.set(c.x, b.min.y - .002, c.z); d.rotation.x = Math.PI/2; }
+    else { d.position.set(c.x, b.min.y - .0008, c.z); d.rotation.x = Math.PI/2; }
     m.add(d); }
   function wearAtlas(name, col, seed, A, pat){ const W = Math.min(2048, Math.max(256, Math.round(A.Wu*420))), H = Math.min(2048, Math.max(128, Math.round(W*A.Hu/A.Wu))), c = canvas(W, H), ink = (pat && pat.ink) || (name === 'metal' ? mixC(col, '#2a2622', .65) : '#f6efe2');
     let w, bump = null;
