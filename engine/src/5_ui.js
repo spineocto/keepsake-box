@@ -66,10 +66,10 @@ async function pick(h){
   const tag = h.userData.tag; if (tag){ tag.userData.home = {p:tag.position.clone(), r:tag.rotation.clone()}; const tb = new THREE.Box3().setFromObject(h.children[0]), ts2 = tb.getSize(new THREE.Vector3()); const lb = h.userData.lbb, lc = lb.getCenter(new THREE.Vector3()), ls = lb.getSize(new THREE.Vector3()), tagSpot = new THREE.Vector3(lc.x + Math.hypot(ls.x, ls.z)*.42 + .9, lc.y + ls.y*.1, lc.z); const tp = tag.position.clone(), tr = tag.rotation.clone(); tween(800, t => { const e = ease(t); tag.position.lerpVectors(tp, tagSpot, e); tag.scale.setScalar(.62 + .13*e); tag.rotation.set(tr.x*(1 - e), tr.y*(1 - e), tr.z*(1 - e) + e*(-.12)); }); }
   const lie = h.userData.made && h.userData.made.lie, inr = h.children[0];
   await tween(800, t => { const e = ease(t); h.position.lerpVectors(fp, target, e); h.position.y += Math.sin(e*Math.PI)*.6; h.scale.setScalar(fs + (ts - fs)*e); h.quaternion.slerpQuaternions(fq, tq, e); if (lie) inr.rotation.set(lie[0]*(1 - e), lie[1]*(1 - e), lie[2]*(1 - e)); if (h.userData.made && h.userData.made.hold) h.userData.made.hold(e); veilM.opacity = e*.45; });
-  pitch = 0; state = 'held'; say(pure ? HT.turnPure : HT.turn); if (window.__duang) window.__duang(h, .8);
+  pitch = 0; state = 'held'; say(window.__hasFlame && window.__hasFlame(h) ? (HT.light || '點一下點燃 · 拖著轉') : pure ? HT.turnPure : HT.turn); if (window.__duang) window.__duang(h, .8);
 }
 async function putBack(){
-  if (state !== 'held') return; state = 'busy'; whisper.classList.remove('on'); whisper.dataset.n = ''; say(HT.pick);
+  if (state !== 'held') return; if (window.__light) window.__light(held, false); state = 'busy'; whisper.classList.remove('on'); whisper.dataset.n = ''; say(HT.pick);
   const h = held, home = h.userData.home; const tag = h.userData.tag; if (tag && tag.userData.home){ const tp = tag.position.clone(), tr = tag.rotation.clone(), th = tag.userData.home; tween(700, t => { const e = ease(t); tag.position.lerpVectors(tp, th.p, e); tag.rotation.set(tr.x + (th.r.x - tr.x)*e, tr.y + (th.r.y - tr.y)*e, tr.z + (th.r.z - tr.z)*e); tag.scale.setScalar(.75 - .13*e); }); }
   const fp = h.position.clone(), fq = h.quaternion.clone(), fs = h.scale.x;
   const wHome = home.p.clone().applyMatrix4(boxG.matrixWorld);
@@ -103,7 +103,7 @@ cv.addEventListener('pointermove', e => { if (!dragging) return; const dx = e.cl
 cv.addEventListener('pointerup', e => { const wasDrag = moved > 8; dragging = null; if (state === 'letter'){ LS.up(); if (!wasDrag && LS.open) LS.click(); return; } if (wasDrag) return;
   if (state === 'closed'){ if (hitList(e, [lid, boxG].concat(petalG ? [petalG] : [])).length) openBox(); return; }
   if (state === 'open'){ const h = hitList(e, picks.concat([petalG || lid]))[0]; if (h){ const o = ownerOf(h.object); if (o) pick(o); else closeBox(); } return; }
-  if (state === 'held'){ if (!hitList(e, [held]).length) putBack(); else if (window.__duang) window.__duang(held, 1); } });
+  if (state === 'held'){ if (!hitList(e, [held]).length) putBack(); else { if (window.__duang) window.__duang(held, 1); if (window.__light) window.__light(held); } } });
 let orbit = 0, orbEl = 0; const sph = new THREE.Spherical();
 // 信
 const sheet = document.getElementById('sheet');
@@ -142,7 +142,7 @@ let lastIn = performance.now(), lastDraw = 0, frameN = 0; const poke = () => { l
 document.addEventListener('visibilitychange', poke);
 function loop(now){
   requestAnimationFrame(loop); frameN++;
-  const jdt = (now - (loop.lt || now))/1000; loop.lt = now; const jl = (window.__jellyTick ? window.__jellyTick(jdt) : false) | (window.__liquidTick ? window.__liquidTick(jdt) : false); if (window.__steamTick) window.__steamTick(jdt); if (window.__flameTick) window.__flameTick(jdt);
+  const jdt = (now - (loop.lt || now))/1000; loop.lt = now; const fl = window.__flameTick ? window.__flameTick(jdt) : false; const jl = fl | (window.__jellyTick ? window.__jellyTick(jdt) : false) | (window.__liquidTick ? window.__liquidTick(jdt) : false); if (window.__steamTick) window.__steamTick(jdt);
   const active = jl || tweens.length || dragging || state === 'held' || state === 'busy' || state === 'opening' || state === 'closing' || state === 'letter' || now - lastIn < 1500 || Math.abs(vy) > .0005;
   // 畫質跟著裝置：動起來的時候量每幀花多久，太慢就把解析度往下調一階（最低 1.25 倍）
   if (active && R.quality !== 'high'){ const d = now - AQ.last; if (d > 0 && d < 200){ AQ.sum += d; if (++AQ.n >= 45){ const avg = AQ.sum/AQ.n; AQ.sum = AQ.n = 0; if (avg > 30 && AQ.dpr > 1.25){ AQ.dpr = Math.max(1.25, AQ.dpr - .25); renderer.setPixelRatio(AQ.dpr); renderer.setSize(W(), H()); } } } } AQ.last = now;

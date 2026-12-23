@@ -184,10 +184,10 @@
   //   藍色的底、暗一點的內芯、黃白的身體、橘色的尖，邊是軟的；一直輕輕搖。不是真的燈，旁邊的東西不會被照亮，外面有一圈暖光暈
   //   火永遠往上：拿在手上歪了，火還是朝螢幕上方
   const FLAMES = [];
-  function makeFlame(p, sd){ const H = (p.size && p.size[0]) || .34, W = H*.42, grp = new THREE.Group(), r = rnd(sd*17 + 3);
+  function makeFlame(p, sd){ const H = (p.size && p.size[0]) || .34, W = H*.42, grp = new THREE.Group(), r = rnd(sd*17 + 3); let em = null;
     if (p.wick !== false){ const wk = new THREE.Mesh(new THREE.CylinderGeometry(H*.035, H*.045, H*.42, 8), new THREE.MeshStandardMaterial({color:'#1d1815', roughness:.9})); wk.position.y = -H*.16; wk.rotation.z = .1; wk.castShadow = false; grp.add(wk);
-      const em = new THREE.Mesh(new THREE.SphereGeometry(H*.03, 10, 8), new THREE.MeshBasicMaterial({color:'#c2481a'})); em.position.set(-H*.014, H*.06, 0); grp.add(em); }
-    const u = {uT:{value:r()*20}, uS:{value:r()*50}, uLit:{value:1}};
+      em = new THREE.Mesh(new THREE.SphereGeometry(H*.03, 10, 8), new THREE.MeshBasicMaterial({color:'#c2481a'})); em.position.set(-H*.014, H*.06, 0); grp.add(em); }
+    const u = {uT:{value:r()*20}, uS:{value:r()*50}, uLit:{value:0}, uSm:{value:0}, uSmT:{value:0}};
     const quad = (w, h, y0) => { const q = new THREE.PlaneGeometry(w, h); q.translate(0, h/2 - y0, 0); q.boundingBox = new THREE.Box3(new THREE.Vector3(), new THREE.Vector3()); return q; };
     const vs = 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }';
     const body = new THREE.Mesh(quad(W*2.2, H*1.25, H*.1), new THREE.ShaderMaterial({uniforms:u, transparent:true, depthWrite:false, premultipliedAlpha:true, blending:THREE.CustomBlending, blendSrc:THREE.OneFactor, blendDst:THREE.OneMinusSrcAlphaFactor, vertexShader:vs,
@@ -207,20 +207,36 @@
     const halo = new THREE.Mesh(quad(H*3.2, H*3.2, H*1.3), new THREE.ShaderMaterial({uniforms:u, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, vertexShader:vs,
       fragmentShader:`varying vec2 vU; uniform float uT, uLit; void main(){ vec2 q = vU - vec2(.5, .48); q.y *= .8; float r = length(q)*2.; float f = .92 + .08*sin(uT*9.7) + .05*sin(uT*15.3);
         gl_FragColor = vec4(vec3(1., .66, .32)*exp(-r*r*7.)*.42*f*uLit, 1.); }`}));
-    body.renderOrder = 5; halo.renderOrder = 4; [body, halo].forEach(m => { m.frustumCulled = false; m.castShadow = false; m.userData.keep = true; });
-    const holder = new THREE.Object3D(); holder.add(halo, body); grp.add(holder); grp.userData.keep = true;
-    const F = {grp, holder, u, g:null}; FLAMES.push(F);
+    const holder = new THREE.Object3D();
+    // 吹熄的時候冒一縷煙
+    const smoke = new THREE.Mesh(quad(H*1.1, H*3.4, -H*.1), new THREE.ShaderMaterial({uniforms:u, transparent:true, depthWrite:false, vertexShader:vs,
+      fragmentShader:GLSL_NOISE + `\nvarying vec2 vU; uniform float uSm, uSmT, uS; void main(){ float y = vU.y; float x = vU.x - .5 + (vn(vec3(y*2.5 - uSmT*.6, uS, 1.)) - .5)*.6*y;
+        float n = fbm(vec3(x*4., y*3. - uSmT*.9, uS)); float band = smoothstep(.22, .0, abs(x))*smoothstep(1., .3, y)*smoothstep(uSmT*.55 - .05, uSmT*.55 - .35, y - .02);
+        float a = smoothstep(.3, .7, n)*band*.85*uSm; gl_FragColor = vec4(vec3(.7, .68, .66)*a, a); }`, premultipliedAlpha:true, blending:THREE.CustomBlending, blendSrc:THREE.OneFactor, blendDst:THREE.OneMinusSrcAlphaFactor}));
+    smoke.renderOrder = 6; holder.add(smoke);
+    body.renderOrder = 5; halo.renderOrder = 4; [body, halo, smoke].forEach(m => { m.frustumCulled = false; m.castShadow = false; m.userData.keep = true; });
+    holder.add(halo, body); grp.add(holder); grp.userData.keep = true;
+    const F = {grp, holder, u, g:null, lit:0, litV:0, sm:0, body, halo, smoke, em}; if (em) em.visible = false; FLAMES.push(F); body.visible = halo.visible = smoke.visible = false;
     // 每一幀把火轉成：往上 ＝「往上」（盒子裡是真的上，拿在手上是螢幕上方），正面朝鏡頭
     const face = (rd, sc, camera, geo, mat, grpObj) => { const t = new THREE.Vector3(); grp.getWorldPosition(t); const ws = new THREE.Vector3(); grp.getWorldScale(ws);
       const up = (F.g || _up).clone().normalize(), toC = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld).sub(t); toC.addScaledVector(up, -toC.dot(up));
       if (toC.lengthSq() < 1e-8) toC.set(0, 0, 1); toC.normalize(); const xa = new THREE.Vector3().crossVectors(up, toC);
-      const M = new THREE.Matrix4().makeBasis(xa, up, toC).scale(ws).setPosition(t); body.matrixWorld.copy(M); halo.matrixWorld.copy(M); };
-    body.onBeforeRender = face; halo.onBeforeRender = face; body.matrixAutoUpdate = halo.matrixAutoUpdate = false;
+      const M = new THREE.Matrix4().makeBasis(xa, up, toC).scale(ws).setPosition(t); body.matrixWorld.copy(M); halo.matrixWorld.copy(M); smoke.matrixWorld.copy(M); };
+    body.onBeforeRender = face; halo.onBeforeRender = face; smoke.onBeforeRender = face; body.matrixAutoUpdate = halo.matrixAutoUpdate = smoke.matrixAutoUpdate = false;
     return grp; }
   window.__flameTick = dt => { dt = Math.min(dt, .05); const Hd = window.__box && window.__box.held ? window.__box.held() : null;
-    FLAMES.forEach(F => { F.u.uT.value += dt; let inH = false; if (Hd) for (let o = F.grp; o; o = o.parent) if (o === Hd){ inH = true; break; }
+    let any = false;
+    FLAMES.forEach(F => { F.u.uT.value += dt; F.litV += (F.lit - F.litV)*Math.min(1, dt*(F.lit ? 2.5 : 6)); if (Math.abs(F.lit - F.litV) < .01) F.litV = F.lit;
+      const fl = 1 + .06*Math.sin(F.u.uT.value*11.3) + .04*Math.sin(F.u.uT.value*17.9 + 1.3); F.u.uLit.value = F.litV*fl; F.body.visible = F.halo.visible = F.litV > .01;
+      if (F.sm > 0){ F.sm = Math.max(0, F.sm - dt); F.u.uSmT.value += dt; F.u.uSm.value = Math.min(1, F.sm/1.2); any = true; } F.smoke.visible = F.sm > 0; if (F.em) F.em.visible = F.litV > .01 || F.sm > 1.4; if (F.lit || F.litV > .01) any = true;
+      let inH = false; if (Hd) for (let o = F.grp; o; o = o.parent) if (o === Hd){ inH = true; break; }
       const tgt = inH && typeof cam !== 'undefined' ? new THREE.Vector3(0, 1, 0).transformDirection(cam.matrixWorld) : _up; if (!F.g) F.g = tgt.clone(); F.g.lerp(tgt, 1 - Math.exp(-dt*6)).normalize(); });
-    return false; };
+    return any; };
+  const flamesIn = obj => FLAMES.filter(F => { for (let o = F.grp; o; o = o.parent) if (o === obj) return true; return false; });
+  window.__hasFlame = obj => flamesIn(obj).length > 0;
+  // 拿在手上點一下：點燃／吹熄（冒一縷煙）；放回盒子自己熄掉
+  window.__light = (obj, on) => { const L = flamesIn(obj); if (!L.length) return; const want = on === undefined ? !L.some(F => F.lit) : on;
+    L.forEach(F => { if (F.lit && !want){ F.sm = 2.6; F.u.uSmT.value = 0; } F.lit = want ? 1 : 0; }); };
   // 每一杯一組彈簧：杯子一動，液面往反方向晃，慢慢停下來；拿起來、點一下也會盪一下
   const LIQ = [], _v = new THREE.Vector3(), _ax = new THREE.Vector3(), _pw = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
   const _prevDuang = window.__duang;
