@@ -96,6 +96,24 @@ for i, it in enumerate(r.get('items', [])):
         if p.get('shape', 'sphere') not in ('lathe', 'sphere', 'extrude'): warn(f'{nm} 的 parts[{j}] 花紋只能放在 lathe、sphere、extrude 上')
       if p.get('pin') and p.get('shape') != 'extrude': warn(f'{nm} 的 parts[{j}] 的 pin 只能給 extrude（扁的東西）')
       if 'on' in p and not (isinstance(p['on'], int) and 0 <= p['on'] < j): warn(f'{nm} 的 parts[{j}] 的 on 要寫在它前面的零件編號（0～{j-1}）')
+# SVG 先解析一次：一個沒轉義的 & 或沒關好的標籤，瀏覽器會整張畫成空白，而且不報錯
+import xml.etree.ElementTree as _ET
+def _svgs(o, path):
+  if isinstance(o, dict):
+    for k, v in o.items(): yield from _svgs(v, f'{path}.{k}' if path else k)
+  elif isinstance(o, list):
+    for i, v in enumerate(o): yield from _svgs(v, f'{path}[{i}]')
+  elif isinstance(o, str) and o.lstrip().startswith('<svg'): yield path, o
+for _p, _sv in _svgs(r, ''):
+  try: _ET.fromstring(_sv)
+  except _ET.ParseError as e:
+    ln, col = e.position; line = _sv.splitlines()[ln - 1] if _sv.splitlines() else _sv
+    near = line[max(0, col - 20):col + 20]
+    hint = '（& 要寫成 &amp;）' if '&' in line[max(0, col - 3):col + 3] or 'not well-formed' in str(e) and '&' in near else ''
+    warn(f'{_p} 的 SVG 壞了，瀏覽器會畫成空白：第 {ln} 行第 {col} 個字附近「{near}」{hint}')
+# tag 和 tags 差一個 s：tag 是盒子外面那張吊牌（物件或 false），tags 是每樣東西身上的小吊牌（true / false）
+if isinstance(r.get('tags'), dict): warn('「tags」只收 true / false（每樣東西身上的小吊牌）；盒子外面那張吊牌的 to、from、顏色要寫在「tag」')
+if r.get('tag') is True: warn('「tag」是盒子外面那張吊牌，寫物件改內容、寫 false 拿掉；想要每樣東西身上的小吊牌，是「tags": true')
 if len(r.get('items', [])) > 9: print(f'提醒：{len(r["items"])} 樣東西，盒子會很擠，建議 5～8 樣', file=sys.stderr)
 text = json.dumps(r, ensure_ascii=False) + '點一下緞帶拿一樣起來看看拖著轉，翻到背面看悄悄話點旁邊放回去To Admit One×'
 css = mb.font_css(text); css = css[0] if isinstance(css, tuple) else css
