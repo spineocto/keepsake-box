@@ -91,7 +91,7 @@ for i, it in enumerate(r.get('items', [])):
       if m and m not in ('clay', 'wood', 'felt', 'plush', 'toy', 'knit', 'ceramic', 'crossstitch', 'satin', 'crochet', 'metal', 'leather', 'suede', 'carved', 'jelly', 'glass', 'stained'): warn(f'{nm} 的 parts[{j}] 材質「{m}」積木還不能穿，會變成黏土。可用的有：ceramic, clay, crochet, crossstitch, felt, carved, leather, glass, jelly, metal, satin, stained, suede, knit, plush, toy, wood')
       pt = p.get('pattern')
       if pt:
-        if not pt.get('svg'): warn(f'{nm} 的 parts[{j}] 有 pattern 但沒有 svg')
+        if not pt.get('svg') and not pt.get('text'): warn(f'{nm} 的 parts[{j}] 有 pattern 但沒有 svg 也沒有 text')
         if m == 'plush': warn(f'{nm} 的 parts[{j}] 毛絨還不能放花紋，會被忽略')
         if p.get('shape', 'sphere') not in ('lathe', 'sphere', 'extrude'): warn(f'{nm} 的 parts[{j}] 花紋只能放在 lathe、sphere、extrude 上')
       if p.get('pin') and p.get('shape') != 'extrude': warn(f'{nm} 的 parts[{j}] 的 pin 只能給 extrude（扁的東西）')

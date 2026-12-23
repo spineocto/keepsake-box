@@ -35,6 +35,7 @@
 | 側面一條線轉一圈 | `lathe`，加 `wall` 就是空心的（杯、碗、瓶、鈴鐺、燈罩） | `examples/ceramic.json` |
 | 倒一杯 | 空心的 `lathe` 加 `fill`：液面是平的、會晃，可以加奶泡、熱氣，透的看得到杯底 | `RECIPE.md` 的 fill |
 | 點一朵火 | `flame` 零件放在燭芯的位置（蠟燭、燈籠、生日蛋糕），拿起來點一下才點燃 | `RECIPE.md` 的 flame |
+| 寫字、刻字 | `pattern` 寫 `text` 把字做進材質（杯身、木牌正面）；`engrave` 刻在杯底、背面、蓋子上 | `RECIPE.md` 的 pattern、engrave |
 | 剪影壓出厚度 | `extrude`，可以挖洞（鑰匙、餅乾、木牌、徽章、書籤） | `examples/blocks.json` |
 | 幾顆膠囊彎成一條 | 同一種形狀換位置、角度排一串（可頌、毛毛蟲、手環） | `examples/blocks.json` |
 | 排一圈 | `radial`（觸手、花瓣、星芒、輪子） | `RECIPE.md` 的 radial |

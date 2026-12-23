@@ -200,7 +200,8 @@
 - `radial: {"count": 8, "phase": 22.5}`：繞著直立的軸排一圈（觸手、花瓣、輪輻、星芒）。只寫第一個：它的 `at`、`rotate` 照平常寫，其他的引擎自己轉過去；`phase` 是整圈先轉幾度。例：章魚腳 `{"shape": "capsule", "size": [0.075, 0.42], "at": [0.34, 0.16, 0], "rotate": [0, 0, 62], "radial": {"count": 8}}`
 - `fuse`：寫在整樣東西上（和 `parts` 同一層）。`true` 或一個數字（接縫有多圓，預設 0.06，越大越像揉過的麵團）。沒另寫 `color`、`material`、`pattern` 的 sphere / capsule / cylinder / cone / box / torus 會被算成一整塊表面，接的地方長出圓滑的過渡，像黏土捏合、羊毛戳在一起。另寫了這些的零件（眼睛、扣子、圍巾）照原樣留在外面；想讓某一塊保持分開，在那個零件上寫 `"nofuse": true`。lathe、extrude 不參與。融完是一張新皮，材質照整樣東西的 `material`。
 - `material`、`color`：這一塊自己的材質和顏色
-- `pattern`：花紋，見下面
+- `pattern`：花紋或字，見下面
+- `engrave`：在底面、背面或頂面刻一小行字，見下面
 - `pin: true`：只給 extrude（扁的東西）用，背面加一根銀色橫別針（一頭鉸鏈、一頭帶轉鎖的鉤），變成胸針、徽章。長度跟著東西的寬度走，橫在背面中間
 
 整件東西可以 `rotate`（例如 `[-90, 0, 0]` 讓壓出來的剪影平躺）。範例：`examples/blocks.json`（可頌、馬克杯、鑰匙、雪人）、`examples/ceramic.json`（杯、碗、盤、花瓶）、`examples/satin.json`（書籤、布章）、`examples/pins.json`（背面有別針的布章和陶瓷胸針）。
@@ -262,6 +263,24 @@ JSON 的小數前面要寫 0：`0.5`，不是 `.5`（寫錯的話 `build.py` 會
 ```
 
 `svg` 也可以是 `data:` 網址。SVG 的長寬比要跟它要放的地方差不多（一圈 band 的一格大約是「一圈的長度 ÷ repeat」寬、「band 高」高）。範例：`examples/patterns.json`。
+
+**寫字**：把 `svg` 換成 `text`，用盒子裡的手寫字體寫上去，做法一樣跟著材質走（陶瓷是釉下彩、木頭燒進去、皮革壓進去、金屬刻進去、羊毛戳進去）。`\n` 換行，`"font": "latin"` 改用英文草寫體。字照本來的寬高比放，不會被拉長；繞一圈的放在 `band` 那一圈裡，`around`（0～1）是放在哪個方向，預設正面。
+
+```jsonc
+"pattern": {"text": "早安", "band": [0.5, 1.0], "ink": "#5a6f8c"}
+"pattern": {"text": "Y & V", "font": "latin", "size": [0.7, 0.4]}
+```
+
+### engrave：刻字
+
+杯底、木牌背面、盒蓋上面刻一小行字，任何材質、任何形狀都可以：
+
+```jsonc
+"engrave": "2026 冬\n給你"
+"engrave": {"text": "12 · 25", "at": "back", "size": 0.62, "color": "#4a3020", "font": "latin"}
+```
+
+`at`：`"bottom"` 底面（轉一圈的東西預設這個）、`"back"` 背面（壓剪影預設這個）、`"top"` 頂面。`size` 是字佔那一面的多少（0～1）。顏色不寫就是零件本身的顏色壓深，像刻刀刻出來的凹痕。拿起來往上翻、或轉到背面才看得到。
 
 ## letter
 

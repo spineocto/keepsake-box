@@ -497,6 +497,25 @@ float fbm(vec3 p){ return vn(p)*.5 + vn(p*2.03 + 7.1)*.28 + vn(p*4.1 + 3.3)*.15 
 #include <dithering_fragment>`); };
     m.customProgramCacheKey = () => 'stained' + so.toFixed(2); return {mat:m, uv:[.5, .5], glass:true}; };
   // 一個零件專屬的衣服：底先畫好，SVG 載進來以後再把圖案做進去
+  // 一段字畫成一張黑字透明底的圖（手寫字體，\n 換行），給花紋和刻字用
+  function textImg(text, font){ const lines = String(text).split('\n'), fs = 120, f = `${fs}px ${font === 'latin' ? FONT_LAT : FONT_HAND}`, c0 = canvas(8, 8).getContext('2d'); c0.font = f;
+    const w = Math.ceil(Math.max(...lines.map(l => c0.measureText(l).width))) + fs*.4, h = Math.ceil(lines.length*fs*1.25 + fs*.2), c = canvas(w, h), g = c.getContext('2d');
+    g.font = f; g.fillStyle = '#000'; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, w/2, fs*.1 + fs*1.25*(i + .5))); return c; }
+  // 刻字："engrave": "字" 或 {text, at:"bottom"|"back"|"top", size, color, font}：杯底、木牌背面、盒蓋上一小行刻進去的字
+  //   顏色預設是零件本身的顏色壓深（像印章、刻刀刻出來的凹痕），字邊有一點高光和陰影
+  function engrave(m, p, col){ const E = typeof p.engrave === 'string' ? {text:p.engrave} : p.engrave; if (!E || !E.text) return;
+    const geo = m.geometry; geo.computeBoundingBox(); const b = geo.boundingBox, sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+    const at = E.at || (p.shape === 'extrude' ? 'back' : 'bottom'), im = textImg(E.text, E.font), ar = im.width/im.height;
+    const side = at === 'back' ? [sz.x, sz.y] : [sz.x, sz.z], fit = (E.size || .62)*Math.min(side[0], side[1]*(at === 'back' ? 1 : 1)), dw = Math.min(fit*Math.max(1, ar)*.9, side[0]*.82), dh = Math.min(dw/ar, side[1]*.7), ww = dh*ar;
+    const P = 4, cv = canvas(im.width + P*2, im.height + P*2), g = cv.getContext('2d'), inkC = E.color || mixC(col, '#1a120c', lightOf(col) > .55 ? .5 : .35), tint = (cc, a) => { const t = canvas(cv.width, cv.height), tg = t.getContext('2d'); tg.drawImage(im, P, P); tg.globalCompositeOperation = 'source-in'; tg.fillStyle = cc; tg.globalAlpha = a; tg.fillRect(0, 0, t.width, t.height); return t; };
+    g.drawImage(tint('#ffffff', .5), 0, 2.5); g.drawImage(tint('#000000', .35), 0, -2); g.drawImage(tint(inkC, 1), 0, 0);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const dm = new THREE.MeshStandardMaterial({map:tex, transparent:true, roughness:.85, metalness:0, polygonOffset:true, polygonOffsetFactor:-2, depthWrite:false});
+    const d = new THREE.Mesh(new THREE.PlaneGeometry(ww, dh), dm); d.userData.keep = true; d.castShadow = false;
+    if (at === 'back'){ d.position.set(c.x, c.y, b.min.z - .002); d.rotation.y = Math.PI; }
+    else if (at === 'top'){ d.position.set(c.x, b.max.y + .002, c.z); d.rotation.x = -Math.PI/2; }
+    else { d.position.set(c.x, b.min.y - .002, c.z); d.rotation.x = Math.PI/2; }
+    m.add(d); }
   function wearAtlas(name, col, seed, A, pat){ const W = Math.min(2048, Math.max(256, Math.round(A.Wu*420))), H = Math.min(2048, Math.max(128, Math.round(W*A.Hu/A.Wu))), c = canvas(W, H), ink = (pat && pat.ink) || (name === 'metal' ? mixC(col, '#2a2622', .65) : '#f6efe2');
     let w, bump = null;
     if (name === 'felt'){ heather(c.getContext('2d'), W, H, col, 1201 + seed, W*H/(1024*512)*1.8); const mat = CRITTER_MATS.felt.make(col, seed); mat.map = mkTex(c); const bm = mat.bumpMap.clone(); bm.repeat.set(A.Wu/3.2, A.Hu/1.6); bm.needsUpdate = true; mat.bumpMap = bm;
@@ -512,14 +531,18 @@ float fbm(vec3 p){ return vn(p)*.5 + vn(p*2.03 + 7.1)*.28 + vn(p*4.1 + 3.3)*.15 
       else if (mat.bumpMap){ const u0 = Array.isArray(base.uv) ? base.uv : [2, 2]; mat.bumpMap = mat.bumpMap.clone(); mat.bumpMap.repeat.set(Math.max(1, Math.round(A.Wu/u0[0])), A.Hu/u0[1]); mat.bumpMap.needsUpdate = true; }
       w = {mat, dress:base.dress, dip:base.dip}; }
     w.atlas = true; w.name = name; w.mat.userData.critMat = name; w.mat.userData.critCol = col;
-    if (pat && pat.svg && name !== 'plush'){ const im = new Image(); im.onload = () => { const mask = canvas(W, H), mg = mask.getContext('2d');
-        if (A.wrap){ const [t, h] = A.band(...(pat.band || [0, 1e9]).map(Number)), n = Math.max(1, pat.repeat || 1), tw = W/n; for (let k = 0; k < n; k++) mg.drawImage(im, k*tw, t*H, tw, h*H); }
+    if (pat && (pat.svg || pat.text) && name !== 'plush'){ const im = pat.text ? textImg(pat.text, pat.font) : new Image(); const draw = () => { const mask = canvas(W, H), mg = mask.getContext('2d');
+        if (pat.text){ // 字：照字本來的寬高比，不拉長；繞一圈的放在 around（0～1，預設正面），壓剪影的放進 at/size 那一格
+          const ar = im.width/im.height; if (A.wrap){ const [t, h] = A.band(...(pat.band || [0, 1e9]).map(Number)), hh = h*H*.8, ww = Math.min(W*.9, ar*hh), hy = ww/ar, cx = (pat.around ?? .75)*W, n = Math.max(1, pat.repeat || 1);
+            for (let k = 0; k < n; k++){ const x = ((cx + k*W/n) % W) - ww/2, y = t*H + (h*H - hy)/2; mg.drawImage(im, x, y, ww, hy); if (x < 0) mg.drawImage(im, x + W, y, ww, hy); if (x + ww > W) mg.drawImage(im, x - W, y, ww, hy); } }
+          else { const [x, y, ww, hh] = A.rect(pat.at, pat.size), fw = Math.min(ww*W, ar*hh*H), fh = fw/ar; mg.drawImage(im, x*W + (ww*W - fw)/2, y*H + (hh*H - fh)/2, fw, fh); } }
+        else if (A.wrap){ const [t, h] = A.band(...(pat.band || [0, 1e9]).map(Number)), n = Math.max(1, pat.repeat || 1), tw = W/n; for (let k = 0; k < n; k++) mg.drawImage(im, k*tw, t*H, tw, h*H); }
         else { const [x, y, ww, hh] = A.rect(pat.at, pat.size); mg.drawImage(im, x*W, y*H, ww*W, hh*H); }
         if (name === 'felt') feltInk(c, mask, col, ink);
         else if (name === 'knit') knitPaint(c, bump, mask, col, ink, A.Wu, A.Hu);
         else blendInk(c, bump, mask, ink, name === 'ceramic' ? {amt:.94, blur:1.8, height:150, outline:true} : name === 'wood' ? {burn:true, amt:.9, blur:1, height:90} : (name === 'leather' || name === 'suede') ? {burn:true, amt:.8, blur:1.1, height:40} : name === 'toy' ? {amt:.97, blur:.6, height:190} : name === 'metal' ? {amt:.75, blur:.7, height:40} : {amt:.94, blur:1.4, height:175});
         w.mat.map.needsUpdate = true; if (bump && w.mat.bumpMap && w.mat.bumpMap.image === bump) w.mat.bumpMap.needsUpdate = true; };
-      im.src = /^\s*</.test(pat.svg) ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pat.svg) : pat.svg; }
+      if (pat.text) draw(); else { im.onload = draw; im.src = /^\s*</.test(pat.svg) ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pat.svg) : pat.svg; } }
     return w; }
   // 針織沒有花紋也能穿：一塊一塊鋪的針目
   WEARS.knit = (c) => { const cv = canvas(512, 512), b = canvas(512, 512); knitPaint(cv, b, null, c, c, 512/420*2.4, 512/420*2.4); return {mat:new THREE.MeshPhysicalMaterial({map:mkTex(cv), bumpMap:mkTex(b, true), bumpScale:3, roughness:.95, sheen:1, sheenRoughness:.55, sheenColor:new THREE.Color(c).lerp(new THREE.Color('#ffffff'), .5)}), uv:[2.92, 2.92]}; };
@@ -746,6 +769,7 @@ float fbm(vec3 p){ return vn(p)*.5 + vn(p*2.03 + 7.1)*.28 + vn(p*4.1 + 3.3)*.15 
       if (mn === 'satin' && p.shape === 'extrude') satinStitch(m, p, pc);
       if (p.pin && p.shape === 'extrude') addPin(m);
       if (p.fill && p.shape === 'lathe') pour(m, p);
+      if (p.engrave) engrave(m, p, pc);
       // 扁的東西（鑰匙、餅乾）毛要按厚度算，不然會長成一把刷子
       { geo.computeBoundingBox(); const e = geo.boundingBox.getSize(new THREE.Vector3()), thin = Math.min(e.x, e.y, e.z); if (thin*2.5 < R*2) m.userData.furR = Math.max(thin*1.25, .2); }
       const tgt = p.on !== undefined ? byIndex[p.on] : null;
