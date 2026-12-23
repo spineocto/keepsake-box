@@ -142,7 +142,7 @@ let lastIn = performance.now(), lastDraw = 0, frameN = 0; const poke = () => { l
 document.addEventListener('visibilitychange', poke);
 function loop(now){
   requestAnimationFrame(loop); frameN++;
-  const jdt = (now - (loop.lt || now))/1000; loop.lt = now; const jl = (window.__jellyTick ? window.__jellyTick(jdt) : false) | (window.__liquidTick ? window.__liquidTick(jdt) : false); if (window.__steamTick) window.__steamTick(jdt);
+  const jdt = (now - (loop.lt || now))/1000; loop.lt = now; const jl = (window.__jellyTick ? window.__jellyTick(jdt) : false) | (window.__liquidTick ? window.__liquidTick(jdt) : false); if (window.__steamTick) window.__steamTick(jdt); if (window.__flameTick) window.__flameTick(jdt);
   const active = jl || tweens.length || dragging || state === 'held' || state === 'busy' || state === 'opening' || state === 'closing' || state === 'letter' || now - lastIn < 1500 || Math.abs(vy) > .0005;
   // 畫質跟著裝置：動起來的時候量每幀花多久，太慢就把解析度往下調一階（最低 1.25 倍）
   if (active && R.quality !== 'high'){ const d = now - AQ.last; if (d > 0 && d < 200){ AQ.sum += d; if (++AQ.n >= 45){ const avg = AQ.sum/AQ.n; AQ.sum = AQ.n = 0; if (avg > 30 && AQ.dpr > 1.25){ AQ.dpr = Math.max(1.25, AQ.dpr - .25); renderer.setPixelRatio(AQ.dpr); renderer.setSize(W(), H()); } } } } AQ.last = now;

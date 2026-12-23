@@ -180,6 +180,47 @@
       pre.customProgramCacheKey = () => 'liquidpre'; const pm = new THREE.Mesh(geo, pre); pm.position.copy(lm.position); pm.renderOrder = 1; pm.userData.keep = true; pm.castShadow = false; m.add(pm); }
     LIQ.push({mesh:lm, u, yL, rIn, maxT:Math.max(.05, Math.atan((yT - yL)/rIn)*.85), sx:0, sz:0, vx:0, vz:0, prevAx:null, prevP:null, prevV:null, live:1, rip:0});
     if (F.steam) addSteam(lm, yL, rIn, sd); }
+  // 火苗："shape": "flame"，at 寫燭芯頂端的位置，size [高]（預設 .34）。自己帶一根燭芯（"wick": false 不要）
+  //   藍色的底、暗一點的內芯、黃白的身體、橘色的尖，邊是軟的；一直輕輕搖。不是真的燈，旁邊的東西不會被照亮，外面有一圈暖光暈
+  //   火永遠往上：拿在手上歪了，火還是朝螢幕上方
+  const FLAMES = [];
+  function makeFlame(p, sd){ const H = (p.size && p.size[0]) || .34, W = H*.42, grp = new THREE.Group(), r = rnd(sd*17 + 3);
+    if (p.wick !== false){ const wk = new THREE.Mesh(new THREE.CylinderGeometry(H*.035, H*.045, H*.42, 8), new THREE.MeshStandardMaterial({color:'#1d1815', roughness:.9})); wk.position.y = -H*.16; wk.rotation.z = .1; wk.castShadow = false; grp.add(wk);
+      const em = new THREE.Mesh(new THREE.SphereGeometry(H*.03, 10, 8), new THREE.MeshBasicMaterial({color:'#c2481a'})); em.position.set(-H*.014, H*.06, 0); grp.add(em); }
+    const u = {uT:{value:r()*20}, uS:{value:r()*50}, uLit:{value:1}};
+    const quad = (w, h, y0) => { const q = new THREE.PlaneGeometry(w, h); q.translate(0, h/2 - y0, 0); q.boundingBox = new THREE.Box3(new THREE.Vector3(), new THREE.Vector3()); return q; };
+    const vs = 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }';
+    const body = new THREE.Mesh(quad(W*2.2, H*1.25, H*.1), new THREE.ShaderMaterial({uniforms:u, transparent:true, depthWrite:false, premultipliedAlpha:true, blending:THREE.CustomBlending, blendSrc:THREE.OneFactor, blendDst:THREE.OneMinusSrcAlphaFactor, vertexShader:vs,
+      fragmentShader:GLSL_NOISE + `\nvarying vec2 vU; uniform float uT, uS, uLit;
+      void main(){ float y = (vU.y*1.25 - .1); float x = (vU.x - .5)*2.2*.42/0.5;
+        float sw = (vn(vec3(uT*1.3, uS, 0.)) - .5)*.5 + (vn(vec3(uT*3.7, uS + 3., 0.)) - .5)*.22; x -= sw*y*y*1.1;
+        float yy = y/(1.0 + (vn(vec3(uT*4.1, uS + 9., 0.)) - .5)*.18);
+        float rr = .5*pow(max(0., sin(3.14159*pow(clamp(yy, 0., 1.), .58))), .9)*(1. - yy*.25) + 1e-3;
+        float d = abs(x)/rr; if (yy < 0. || yy > 1.) discard;
+        float a = 1. - smoothstep(.45, 1., d);
+        a *= smoothstep(-.02, .08, yy)*(1. - smoothstep(.72, 1., yy));
+        vec3 white = vec3(1., .96, .84), yel = vec3(1., .82, .42), org = vec3(1., .5, .16), blue = vec3(.32, .45, 1.);
+        vec3 c = mix(white, yel, smoothstep(.15, .7, d)); c = mix(c, org, smoothstep(.55, 1., d)*.8 + smoothstep(.55, 1., yy)*.6);
+        float core = (1. - smoothstep(.0, .5, d))*(1. - smoothstep(.08, .38, yy))*smoothstep(.0, .06, yy); c = mix(c, vec3(.95, .55, .25), core*.55); a *= 1. - core*.35;
+        float bb = 1. - smoothstep(.05, .2, yy); c = mix(c, blue, bb*.85); a *= mix(1., .55, bb);
+        a = clamp(a*uLit, 0., 1.); gl_FragColor = vec4(c*a, a); }`}));
+    const halo = new THREE.Mesh(quad(H*3.2, H*3.2, H*1.3), new THREE.ShaderMaterial({uniforms:u, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, vertexShader:vs,
+      fragmentShader:`varying vec2 vU; uniform float uT, uLit; void main(){ vec2 q = vU - vec2(.5, .48); q.y *= .8; float r = length(q)*2.; float f = .92 + .08*sin(uT*9.7) + .05*sin(uT*15.3);
+        gl_FragColor = vec4(vec3(1., .66, .32)*exp(-r*r*7.)*.42*f*uLit, 1.); }`}));
+    body.renderOrder = 5; halo.renderOrder = 4; [body, halo].forEach(m => { m.frustumCulled = false; m.castShadow = false; m.userData.keep = true; });
+    const holder = new THREE.Object3D(); holder.add(halo, body); grp.add(holder); grp.userData.keep = true;
+    const F = {grp, holder, u, g:null}; FLAMES.push(F);
+    // 每一幀把火轉成：往上 ＝「往上」（盒子裡是真的上，拿在手上是螢幕上方），正面朝鏡頭
+    const face = (rd, sc, camera, geo, mat, grpObj) => { const t = new THREE.Vector3(); grp.getWorldPosition(t); const ws = new THREE.Vector3(); grp.getWorldScale(ws);
+      const up = (F.g || _up).clone().normalize(), toC = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld).sub(t); toC.addScaledVector(up, -toC.dot(up));
+      if (toC.lengthSq() < 1e-8) toC.set(0, 0, 1); toC.normalize(); const xa = new THREE.Vector3().crossVectors(up, toC);
+      const M = new THREE.Matrix4().makeBasis(xa, up, toC).scale(ws).setPosition(t); body.matrixWorld.copy(M); halo.matrixWorld.copy(M); };
+    body.onBeforeRender = face; halo.onBeforeRender = face; body.matrixAutoUpdate = halo.matrixAutoUpdate = false;
+    return grp; }
+  window.__flameTick = dt => { dt = Math.min(dt, .05); const Hd = window.__box && window.__box.held ? window.__box.held() : null;
+    FLAMES.forEach(F => { F.u.uT.value += dt; let inH = false; if (Hd) for (let o = F.grp; o; o = o.parent) if (o === Hd){ inH = true; break; }
+      const tgt = inH && typeof cam !== 'undefined' ? new THREE.Vector3(0, 1, 0).transformDirection(cam.matrixWorld) : _up; if (!F.g) F.g = tgt.clone(); F.g.lerp(tgt, 1 - Math.exp(-dt*6)).normalize(); });
+    return false; };
   // 每一杯一組彈簧：杯子一動，液面往反方向晃，慢慢停下來；拿起來、點一下也會盪一下
   const LIQ = [], _v = new THREE.Vector3(), _ax = new THREE.Vector3(), _pw = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
   const _prevDuang = window.__duang;
@@ -665,7 +706,8 @@ float fbm(vec3 p){ return vn(p)*.5 + vn(p*2.03 + 7.1)*.28 + vn(p*4.1 + 3.3)*.15 
           out.push(Object.assign({}, q, {_mirror:q._mirror || k > 0, _ry:a, at:[at[0]*c + at[2]*sn, at[1], -at[0]*sn + at[2]*c]})); } }); set = out; }
       set.forEach(q => all.push(q)); });
     const byIndex = {};
-    all.forEach((p, k) => { const mn = p.material || base, pc = p.color || col, sd = (o.seed || 7) + p._i;
+    all.forEach((p, k) => { if (p.shape === 'flame'){ const f = makeFlame(p, (o.seed || 7) + p._i); if (p.at) f.position.set(...p.at); g.add(f); return; }
+      const mn = p.material || base, pc = p.color || col, sd = (o.seed || 7) + p._i;
       // 十字繡是布：再厚也只當一片薄薄的布加毛氈底（厚的看起來莫名其妙）
       if ((mn === 'crossstitch' || mn === 'satin') && p.shape === 'extrude') p = Object.assign({}, p, {depth:Math.min(p.depth || .03, .03), lump:p.lump ?? .002});
       if (mn === 'carved') p = Object.assign({}, p, {_hi:true});
