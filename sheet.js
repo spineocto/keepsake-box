@@ -26,7 +26,7 @@ const [html, out] = [path.resolve(process.argv[2] || ''), process.argv[3] || 'sh
     await p.evaluate(`__box.pick(${i})`); await p.waitForTimeout(3000); const two = [];
     for (const [a, c] of [[0, .15], [Math.PI/2, .1]]) {
       await p.evaluate(`__box.turn(${a},${c})`); await p.waitForTimeout(700);
-      two.push((await p.screenshot({clip: {x: 180, y: 60, width: 540, height: 520}})).toString('base64'));
+      two.push((await p.screenshot({clip: {x: 90, y: 20, width: 720, height: 600}})).toString('base64'));
     }
     cells.push({name: names[i] || ('第 ' + (i + 1) + ' 樣'), two});
     await p.evaluate('__box.back()'); await p.waitForTimeout(1300);
