@@ -124,14 +124,13 @@
   //   平平亮亮的表面會反射燈和杯口；貼著杯壁一圈彎月往上爬；中間深、靠邊淡
   //   level 0～1 是多滿（預設 .82）；foam "ring" 杯邊一圈泡、"top" 整片奶泡、"crema" 咖啡油脂；clear 0～1 越大越透（茶、果汁）
   function pour(m, p){ const F = typeof p.fill === 'string' ? {color:p.fill} : p.fill, prof = latheProf(p), ys = prof.map(q => q[1]);
-    const top = Math.max(...ys); let it = prof.length - 1; while (it > 0 && prof[it][0] < 1e-4) it--; const last = prof[prof.length - 1];
-    const floor = last[0] < 1e-4 && prof.length > 2 ? last[1] : Math.min(...ys), lv = F.level ?? .82, yL = floor + (top - floor)*Math.min(.98, Math.max(.05, lv));
+    const top = Math.max(...ys), last = prof[prof.length - 1], floor = last[0] < 1e-4 && prof.length > 2 ? last[1] : Math.min(...ys), lv = F.level ?? .82, yL = floor + (top - floor)*Math.min(.96, Math.max(.05, lv));
     const wallAt = y => { const cross = []; for (let i = 1; i < prof.length; i++){ const [r0, a] = prof[i - 1], [r1, b] = prof[i]; if ((a - y)*(b - y) <= 0 && a !== b){ const r = r0 + (r1 - r0)*(y - a)/(b - a); if (r > 1e-3) cross.push(r); } } return cross.length ? Math.min(...cross) : 0; };
-    const rIn = wallAt(yL); if (!rIn) return; const men = Math.min(.035, rIn*.06), wm = Math.max(.012, rIn*.05), pts = [], rTop = wallAt(yL + men*1.15) || rIn, rBot = wallAt(yL - men*2) || rIn;
-    for (let k = 0; k <= 40; k++){ const r = rIn*(1 - Math.pow(1 - k/40, 1)); pts.push(V2(Math.min(r, rIn*.999), men*Math.exp(-(rIn - r)/wm))); }
-    pts.push(V2(Math.max(rIn, rTop)*1.012, men*1.15)); pts.push(V2(Math.max(rIn, rBot)*1.012, -men*2));
-    pts.reverse(); const geo = new THREE.LatheGeometry(pts, 96), P = geo.attributes.position, uv = geo.attributes.uv;
-    for (let i = 0; i < P.count; i++) uv.setXY(i, P.getX(i)/rIn*.5 + .5, P.getZ(i)/rIn*.5 + .5);
+    const rIn = wallAt(yL); if (!rIn) return;
+    // 液體是一整塊倒滿杯子的體積，用一個「永遠水平」的面切掉上面：杯子歪了，液面還是平的，還會晃
+    const yT = floor + (top - floor)*.985, pts = [V2(0, yT)], N = 48;
+    for (let k = N; k >= 0; k--){ const y = floor + .004 + (yT - floor - .004)*k/N, r = wallAt(y); if (r) pts.push(V2(r*.992, y)); }
+    pts.push(V2(0, floor + .004)); pts.reverse(); const geo = new THREE.LatheGeometry(pts, 96);
     const c = new THREE.Color(F.color || '#5a3a24'), hsl = {}; c.getHSL(hsl); const deep = c.clone().multiplyScalar(.74), edge = c.clone().lerp(new THREE.Color().setHSL(hsl.h, hsl.s*.75, Math.min(.85, hsl.l + .14)), .6);
     const hx = x => '#' + x.getHexString(), foam = F.foam, sd = (p._i || 0)*31 + 5, cream = F.foamColor || hx(new THREE.Color('#f6ead8').lerp(c, .12));
     const paint = rough => canvasTex(512, 512, (g, w, h) => { const r = rnd(sd); const cx = w/2, R0 = w/2;
@@ -149,9 +148,74 @@
       else if (foam === 'ring'){ // 杯邊一圈泡：一團一團擠在杯壁
         fleck(rough ? 500 : 700, .8, 1, 3, 10, rough ? ['#e0e0e0'] : [fcol, hx(new THREE.Color(cream).lerp(c, .3))], rough ? .6 : .38); ring(.86, 1, rough ? '#d0d0d0' : fcol, .5); }
     }, null, rough);
-    const clear = F.clear ?? 0, mat = new THREE.MeshPhysicalMaterial({map:paint(false), roughnessMap:foam ? paint(true) : null, roughness:foam ? 1 : .05, metalness:0, clearcoat:foam === 'top' ? 0 : 1, clearcoatRoughness:.03, envMap:liquidEnv(), envMapIntensity:1, transparent:clear > 0, opacity:1 - clear*.45, depthWrite:clear < .5, side:THREE.FrontSide});
-    for (const t of [mat.map, mat.roughnessMap]) if (t){ t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; }
-    const lm = new THREE.Mesh(geo, mat); lm.position.y = yL + (m.userData.sdfOff || 0); lm.castShadow = false; lm.receiveShadow = true; lm.userData.liquid = true; m.add(lm); }
+    const clear = F.clear ?? 0, surf = paint(false), rough = foam ? paint(true) : null;
+    for (const t of [surf, rough]) if (t){ t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; }
+    const u = {uN:{value:new THREE.Vector3(0, 1, 0)}, uD:{value:0}, uMi:{value:new THREE.Matrix4()}, uR:{value:rIn}, uT:{value:0}, uRip:{value:0}, uSurf:{value:surf}, uRough:{value:rough || surf}, uFoam:{value:foam ? 1 : 0}, uSide:{value:deep.clone()}};
+    const mat = new THREE.MeshPhysicalMaterial({color:'#ffffff', roughness:.05, metalness:0, clearcoat:foam === 'top' ? 0 : 1, clearcoatRoughness:.03, envMap:liquidEnv(), envMapIntensity:1, side:THREE.DoubleSide, transparent:clear > 0, opacity:1 - clear*.45, depthWrite:clear < .5});
+    mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, u);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp = (modelMatrix*vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform vec3 uN, uSide; uniform float uD, uR, uT, uRip, uFoam; uniform mat4 uMi; uniform sampler2D uSurf, uRough;\nvec3 lqP; vec2 lqUV; float lqTop;')
+        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+  if (dot(uN, vWp) > uD) discard;
+  lqTop = gl_FrontFacing ? 0.0 : 1.0; lqUV = vec2(.5);
+  if (lqTop > .5){ vec3 rd = vWp - cameraPosition; float t = (uD - dot(uN, cameraPosition))/dot(uN, rd); vec3 P = cameraPosition + rd*t; lqP = (uMi*vec4(P, 1.0)).xyz; lqUV = lqP.xz/(2.0*uR) + .5; }`)
+        .replace('#include <map_fragment>', `#include <map_fragment>
+  if (lqTop > .5) diffuseColor.rgb = texture2D(uSurf, lqUV).rgb; else diffuseColor.rgb = uSide;`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+  if (lqTop > .5 && uFoam > .5) roughnessFactor = mix(.06, 1.0, texture2D(uRough, lqUV).g);`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  if (lqTop > .5){ float rr = length(lqP.xz)/uR; vec2 dir = lqP.xz/max(1e-4, length(lqP.xz));
+    float w = sin(rr*26.0 - uT*7.0)*uRip*(1.0 - rr*.5) + sin(lqP.x*31.0 + uT*1.7)*sin(lqP.z*27.0 - uT*1.3)*.035;
+    vec3 nw = normalize(uN + vec3(dir.x, 0.0, dir.y)*w*.22); normal = normalize((viewMatrix*vec4(nw, 0.0)).xyz);
+  }`).replace('#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>
+  #ifdef USE_CLEARCOAT
+  if (lqTop > .5) clearcoatNormal = normal;
+  #endif`); };
+    mat.customProgramCacheKey = () => 'liquid2';
+    m.userData.keep = true; const lm = new THREE.Mesh(geo, mat); lm.position.y = m.userData.sdfOff || 0; lm.castShadow = false; lm.receiveShadow = false; lm.userData.keep = true; lm.userData.liquid = true; lm.renderOrder = 2; m.add(lm);
+    // 透的液體（茶）：先只寫最近那層的深度，再只畫那一層，不然杯壁、杯底好幾層疊在一起
+    if (clear > 0){ mat.side = THREE.BackSide; mat.depthWrite = false; mat.depthFunc = THREE.LessEqualDepth; const pre = new THREE.MeshBasicMaterial({colorWrite:false, depthWrite:true, transparent:true, side:THREE.BackSide});
+      pre.onBeforeCompile = sh => { Object.assign(sh.uniforms, {uN:u.uN, uD:u.uD}); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix*vec4(transformed, 1.0)).xyz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform vec3 uN; uniform float uD;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (dot(uN, vWp) > uD) discard;'); };
+      pre.customProgramCacheKey = () => 'liquidpre'; const pm = new THREE.Mesh(geo, pre); pm.position.copy(lm.position); pm.renderOrder = 1; pm.userData.keep = true; pm.castShadow = false; m.add(pm); }
+    LIQ.push({mesh:lm, u, yL, rIn, maxT:Math.max(.05, Math.atan((yT - yL)/rIn)*.85), sx:0, sz:0, vx:0, vz:0, prevAx:null, prevP:null, prevV:null, live:1, rip:0});
+    if (F.steam) addSteam(lm, yL, rIn, sd); }
+  // 每一杯一組彈簧：杯子一動，液面往反方向晃，慢慢停下來；拿起來、點一下也會盪一下
+  const LIQ = [], _v = new THREE.Vector3(), _ax = new THREE.Vector3(), _pw = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+  const _prevDuang = window.__duang;
+  window.__duang = (obj, power = 1) => { if (_prevDuang) _prevDuang(obj, power); LIQ.forEach(L => { let o = L.mesh; while (o && o !== obj) o = o.parent; if (o){ const a = Math.random()*6.283; L.vx += Math.cos(a)*1.4*power; L.vz += Math.sin(a)*1.4*power; L.rip = Math.max(L.rip, .9*power); L.live = 1; } }); };
+  // 「往下」跟著看的人走：拿在手上時是螢幕的下方（相機的上方向反過來），放在盒子裡是真的往下；換手的時候慢慢轉過去，順便盪一下
+  const _g = new THREE.Vector3(), _cu = new THREE.Vector3();
+  window.__liquidTick = dt => { dt = Math.min(dt, .05); let any = false; const H = window.__box && window.__box.held ? window.__box.held() : null;
+    LIQ.forEach(L => { const m = L.mesh; m.updateWorldMatrix(true, false); _ax.set(0, 1, 0).transformDirection(m.matrixWorld); _pw.set(0, L.yL, 0).applyMatrix4(m.matrixWorld);
+      let inH = false; if (H) for (let o = m; o; o = o.parent) if (o === H){ inH = true; break; }
+      const tgt = inH && typeof cam !== 'undefined' ? _cu.set(0, 1, 0).transformDirection(cam.matrixWorld) : _up; if (!L.g) L.g = tgt.clone();
+      const before = L.g.clone(); L.g.lerp(tgt, 1 - Math.exp(-dt*5)).normalize(); const turnG = L.g.clone().sub(before);
+      const da = _ax.clone().sub(L.prevAx || _ax).sub(turnG); // 杯子相對「往下」轉了多少
+      if (L.prevP && dt > 0){ const vel = _v.copy(_pw).sub(L.prevP).divideScalar(dt); if (L.prevV){ const acc = vel.clone().sub(L.prevV); L.vx -= acc.x*.2; L.vz -= acc.z*.2; } L.prevV = vel.clone();
+        const dda = da.clone().sub(L.prevDa || da); L.vx += dda.x*16; L.vz += dda.z*16; L.prevDa = da.clone();
+        if (da.lengthSq() > 1e-7 || turnG.lengthSq() > 1e-7){ L.live = 1; L.rip = Math.max(L.rip, Math.min(.5, da.length()*10)); } }
+      L.prevP = (L.prevP || new THREE.Vector3()).copy(_pw); L.prevAx = (L.prevAx || new THREE.Vector3()).copy(_ax);
+      if (L.live){ for (let k = 0; k < 2; k++){ const h = dt/2; L.vx += (-60*L.sx - 3.2*L.vx)*h; L.sx += L.vx*h; L.vz += (-60*L.sz - 3.2*L.vz)*h; L.sz += L.vz*h; }
+        L.sx = Math.max(-.2, Math.min(.2, L.sx)); L.sz = Math.max(-.2, Math.min(.2, L.sz)); L.rip *= Math.exp(-dt*1.6); L.u.uT.value += dt;
+        if (Math.abs(L.sx) + Math.abs(L.sz) + Math.abs(L.vx) + Math.abs(L.vz) + L.rip + L.g.distanceTo(tgt) < 2e-3) L.live = 0; else any = true; }
+      const n = L.u.uN.value.copy(L.g); n.x += L.sx; n.z += L.sz; n.normalize();
+      // 不會灑出來：液面最多只能跟杯口差到碰到杯緣的角度，再歪就跟著杯子走
+      { const c = n.dot(_ax); if (c < Math.cos(L.maxT)){ const perp = n.clone().addScaledVector(_ax, -c); if (perp.lengthSq() < 1e-8) n.copy(_ax); else { perp.normalize(); n.copy(_ax).multiplyScalar(Math.cos(L.maxT)).addScaledVector(perp, Math.sin(L.maxT)); } } } L.u.uD.value = n.dot(_pw); L.u.uRip.value = L.rip; L.u.uMi.value.copy(m.matrixWorld).invert(); });
+    return any; };
+  // 熱氣：幾縷淡淡的白煙從杯口往上飄，一直面向鏡頭
+  const STEAM = [];
+  function addSteam(lm, yL, rIn, sd){ const r = rnd(sd*13 + 1);
+    for (let k = 0; k < 3; k++){ const w = rIn*1.1, h = rIn*2.6, g = new THREE.PlaneGeometry(w, h); g.translate(0, h/2, 0); g.boundingBox = new THREE.Box3(new THREE.Vector3(), new THREE.Vector3()); // 熱氣不算進東西的大小
+      const u = {uT:{value:r()*10}, uS:{value:r()*50}};
+      const sm = new THREE.ShaderMaterial({uniforms:u, transparent:true, depthWrite:false, vertexShader:'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }',
+        fragmentShader:GLSL_NOISE + `\nvarying vec2 vU; uniform float uT, uS; void main(){ float y = vU.y; float x = vU.x - .5 + (vn(vec3(y*2.2 - uT*.35, uS, 0.0)) - .5)*.55*y;
+          float n = fbm(vec3(x*3.0, y*2.4 - uT*.55, uS + uT*.07)); float band = smoothstep(.34, .0, abs(x))*smoothstep(0.0, .18, y)*smoothstep(1.0, .45, y);
+          float a = smoothstep(.42, .78, n)*band*.38; gl_FragColor = vec4(vec3(1.0), a); }`});
+      const s = new THREE.Mesh(g, sm); s.position.set((r() - .5)*rIn*.6, lm.position.y + yL + .02, (r() - .5)*rIn*.6); s.userData.keep = true; s.renderOrder = 3; s.castShadow = false; s.frustumCulled = false;
+      s.onBeforeRender = (rd, sc, camera) => { s.parent.updateWorldMatrix(true, false); const pq = new THREE.Quaternion(); s.parent.getWorldQuaternion(pq); const cq = new THREE.Quaternion(); camera.getWorldQuaternion(cq); s.quaternion.copy(pq.invert().multiply(cq)); s.updateMatrixWorld(); };
+      lm.parent.add(s); STEAM.push(u); } }
+  window.__steamTick = dt => { STEAM.forEach(u => { u.uT.value += Math.min(dt, .05); }); return false; };
   function partGeo(p){ const s = p.size || [.5, .5, .5], hi = p._hi ? 2.5 : 1; let g;
     switch (p.shape){
       case 'capsule': g = new THREE.CapsuleGeometry(s[0], s[1] ?? s[0], Math.round(10*hi), Math.round(28*hi)); break;
