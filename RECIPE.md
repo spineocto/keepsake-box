@@ -165,7 +165,7 @@
 
 `plush` 的毛是很多層疊出來的，比別的材質重一些，手機上會自動減少層數。
 
-眼睛、鼻子、腮紅、斑點都會自動貼在臉和身體的表面，不會浮在外面。動物面向看的人（+z），坐著大約 2 高；`extras` 的 `shape` 有 sphere box cylinder cone capsule torus。
+眼睛、鼻子、腮紅、斑點都會自動貼在臉和身體的表面，不會浮在外面。動物面向看的人（+z），坐著大約 2 高；`extras` 的 `shape` 有 sphere box cylinder cone capsule torus。`extras` 的 `material` 除了動物身上那幾種料子，也可以穿 built 的任何一件衣服（`knit` 針織、`leather` 皮革、`metal` 金屬、`ceramic` 陶瓷……），針目和紋路一樣會排好。
 
 ## built：用積木拼一樣你們家的東西
 

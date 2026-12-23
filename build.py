@@ -57,6 +57,7 @@ scenes = set(re.findall(r"FILM_SCENES\.(\w+)\s*=", html)) | set(re.findall(r"FIL
 sm = re.search(r'const STAMPS = \{(.{0,6000})', html, re.S); stamps = set(re.findall(r'(\w+)\s*:\s*\(', sm.group(1)[:sm.group(1).find('\n};') if '\n};' in sm.group(1) else 6000])) if sm else set()
 pm = re.search(r'const CRITTER_PRESETS = \{(.*?)\n\};', html, re.S); presets = set(re.findall(r'^\s+(\w+):\s*\{', pm.group(1), re.M)) if pm else set()
 mats = {'clay', 'toy', 'felt', 'crochet', 'wood', 'plush'} | set(re.findall(r'CRITTER_MATS\.([A-Za-z_]\w*)\s*=', html))
+wears = set(re.findall(r'WEARS\.([A-Za-z_]\w*)\s*=', html)) - {'crossstitch'}
 img = lambda v: isinstance(v, str) and (v.startswith('data:') or '://' in v or v.startswith('/') or '.' in v[-6:])
 _w = r.get('wrap') or {}
 if _w.get('stamp') and (_w.get('material') or 'kraft') != 'stamped': warn(f'wrap.stamp 只有 wrap.material 是 "stamped" 時才會蓋上去，現在是「{_w.get("material") or "kraft"}」，印章不會出現')
@@ -78,9 +79,12 @@ for i, it in enumerate(r.get('items', [])):
   if k == 'critter':
     c = it.get('critter') or {}; pr = c.get('preset') or it.get('preset')
     if pr and pr not in presets: warn(f'{nm} 的 preset「{pr}」不存在，會用熊當起點。可用的有：{", ".join(sorted(presets))}')
-    ms = [c.get('material') or it.get('material')] + list((c.get('materials') or {}).values()) + [x.get('material') for x in c.get('extras') or []]
+    ms = [c.get('material') or it.get('material')] + list((c.get('materials') or {}).values())
     for m in ms:
       if m and m not in mats: warn(f'{nm} 的材質「{m}」不存在，會變成黏土。可用的有：{", ".join(sorted(mats))}')
+    for x in c.get('extras') or []:
+      m = x.get('material')
+      if m and m not in mats | wears: warn(f'{nm} 的配件材質「{m}」不存在，會變成黏土。配件可以穿動物身上的料子，也可以穿 built 的任何一件衣服：{", ".join(sorted(mats | wears))}')
   if k == 'built':
     shapes = {'sphere', 'box', 'capsule', 'cylinder', 'cone', 'torus', 'lathe', 'extrude', 'flame'}
     ps = it.get('parts') or []
