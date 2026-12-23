@@ -48,7 +48,7 @@
     toy: (c, s) => { const m = plushMat(plushTex(c, s), c); m.bumpMap = pileBump().clone(); m.bumpMap.repeat.set(6, 3); m.bumpMap.needsUpdate = true;
       return {mat:m, dress:(mm) => edgeFuzz(mm, c, {len:.035, layers:8, rep:[30, 15]}), uv:[3.2, 1.6]}; },
   };
-  // ---- 金屬（底子是 octo 十字繡徽章背後那根別針的銀）：真的金屬，顏色就是金屬本身的顏色（銀 #e4e6ea、金 #e2c27a、黃銅 #c9a25a、紅銅 #c98a62）
+  // ---- 金屬（底子是 octo 做的那根別針的銀）：真的金屬，顏色就是金屬本身的顏色（銀 #e4e6ea、金 #e2c27a、黃銅 #c9a25a、紅銅 #c98a62）
   // 表面有很細的手磨髮絲紋和幾道淺刮痕，邊緣反著柔柔的光；花紋是刻進去的（顏色變暗、往下凹一點）
   const metalTex = (col, seed) => canvasTex(512, 512, (g, w, h) => { const r = rnd(seed*3 + 9); g.fillStyle = col; g.fillRect(0, 0, w, h);
       for (let i = 0; i < 900; i++){ const y = r()*h, x = r()*w, l = 40 + r()*200; g.strokeStyle = r() < .5 ? 'rgba(255,255,255,.07)' : 'rgba(30,30,40,.06)'; g.lineWidth = .6 + r()*.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + (r() - .5)*1.5); g.stroke(); g.beginPath(); g.moveTo(x - w, y); g.lineTo(x - w + l, y); g.stroke(); }
@@ -58,7 +58,7 @@
   WEARS.metal = (c, s) => ({mat:new THREE.MeshPhysicalMaterial({color:'#ffffff', map:metalTex(c, s), bumpMap:metalBump, bumpScale:.25, metalness:1, roughness:.2, clearcoat:.3, clearcoatRoughness:.25, envMap:softEnv(), envMapIntensity:1}), uv:[1.6, 1.6]});
   // 鉤針：毛線一圈一圈鉤出來的針目（跟捏動物的鉤針同一種），一針大約 .05
   WEARS.crochet = (c, s) => ({mat:yarnMat(crochetTex(c, 16, () => 24, {seed:s}), c), uv:[1.2, .8]});
-  // ---- 陶瓷：手做的釉（設計：octo 的陶瓷吊飾）。釉有一點點光、深淺不勻、土裡有小鐵點；底部沒上釉，露出燒過的米黃土色，交界那條線歪歪的像真的浸釉 ----
+  // ---- 陶瓷：手做的釉（設計：octo）。釉有一點點光、深淺不勻、土裡有小鐵點；底部沒上釉，露出燒過的米黃土色，交界那條線歪歪的像真的浸釉 ----
   // 拼的時候寫 "dip": .1（底下多少比例不上釉，0 全上釉）
   let _env = null;
   const softEnv = () => { if (_env) return _env; const env = new THREE.Scene(), room = new THREE.Mesh(new THREE.BoxGeometry(20, 12, 20), new THREE.MeshBasicMaterial({color:'#8a7f74', side:THREE.BackSide})); env.add(room);
@@ -382,7 +382,7 @@
       b.strokeStyle = 'rgba(50,50,50,.4)'; b.lineWidth = 1.2; b.beginPath(); b.moveTo(x, y); b.quadraticCurveTo(cx, cy, ex, ey); b.stroke(); }
     return {map:mkTex(cv), bump:mkTex(bv, true)}; };
   WEARS.leather = (c, s) => { const t = leatherMaps(c, s); return {mat:new THREE.MeshPhysicalMaterial({color:'#ffffff', map:t.map, bumpMap:t.bump, bumpScale:.9, roughness:.54, metalness:0, clearcoat:.22, clearcoatRoughness:.42, sheen:.28, sheenColor:new THREE.Color(c).lerp(new THREE.Color('#ffffff'), .4), sheenRoughness:.65, envMap:softEnv(), envMapIntensity:.35}), uv:[1.7, 1.7]}; };
-  // ---- 麂皮（設計：octo，緞面繡書籤的麂皮帶）：翻毛的絨面，霧的，一塊塊順毛逆毛的深淺，sheen 讓轉的時候顏色跟著變 ----
+  // ---- 麂皮（設計：octo）：翻毛的絨面，霧的，一塊塊順毛逆毛的深淺，sheen 讓轉的時候顏色跟著變 ----
   const suedeTex = (col, seed) => { const S = 512, r = rnd(seed*7 + 17), cv = canvas(S, S), g = cv.getContext('2d'); g.fillStyle = col; g.fillRect(0, 0, S, S);
     const blot = (x, y, rr, dark) => { for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]){ const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, rr); gr.addColorStop(0, dark ? 'rgba(40,22,10,.22)' : 'rgba(255,235,205,.16)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x + dx - rr, y + dy - rr, rr*2, rr*2); } };
     for (let i = 0; i < 130; i++) blot(r()*S, r()*S, 20 + r()*70, r() < .5);
@@ -408,7 +408,7 @@ float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0 - 2.0*f);
 float fbm(vec3 p){ return vn(p)*.5 + vn(p*2.03 + 7.1)*.28 + vn(p*4.1 + 3.3)*.15 + vn(p*8.3)*.07; }`;
   const objPos = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP;\n' + GLSL_NOISE); };
-  // ---- 木雕（設計：octo，木雕小章魚）：整塊木頭用刀削出來，一刀一個平面，每個刻面受光不同；年輪是立體的，邊上被摸得暗一點 ----
+  // ---- 木雕（設計：octo）：整塊木頭用刀削出來，一刀一個平面，每個刻面受光不同；年輪是立體的，邊上被摸得暗一點 ----
   WEARS.carved = (c, s) => { const L = new THREE.Color(c), Dk = L.clone().multiply(new THREE.Color(.62/.84, .43/.66, .25/.44)), so = (s % 97)*.37;
     const m = new THREE.MeshStandardMaterial({color:'#ffffff', roughness:.72});
     m.onBeforeCompile = sh => { objPos(sh); sh.uniforms.uL = {value:L}; sh.uniforms.uD = {value:Dk};
@@ -436,7 +436,7 @@ float fbm(vec3 p){ return vn(p)*.5 + vn(p*2.03 + 7.1)*.28 + vn(p*4.1 + 3.3)*.15 
       for (let i = 0; i < P.count; i++) sup = Math.max(sup, v.fromBufferAttribute(P, i).sub(c).dot(N)); const d = sup*f;
       for (let i = 0; i < P.count; i++){ v.fromBufferAttribute(P, i).sub(c); const t = v.dot(N); if (t > d){ v.addScaledVector(N, d - t).add(c); P.setXYZ(i, v.x, v.y, v.z); } } }
     const g = geo.index ? geo.toNonIndexed() : geo; g.computeVertexNormals(); return g; }
-  // ---- 果凍（設計：octo，果凍小章魚）：會透光的果凍，裡面封著幾顆小氣泡；拿起來、點一下會 duang ----
+  // ---- 果凍（設計：octo）：會透光的果凍，裡面封著幾顆小氣泡；拿起來、點一下會 duang ----
   const JELLY = [];
   WEARS.jelly = (c, s) => { const base = new THREE.Color(c), m = new THREE.MeshPhysicalMaterial({color:base.clone(), roughness:.08, metalness:0, clearcoat:1, clearcoatRoughness:.06, specularIntensity:1,
       sheen:.3, sheenColor:base.clone().lerp(new THREE.Color('#ffffff'), .7), transparent:true, side:THREE.DoubleSide, depthWrite:false, envMap:softEnv(), envMapIntensity:.7});
@@ -461,7 +461,7 @@ float fbm(vec3 p){ return vn(p)*.5 + vn(p*2.03 + 7.1)*.28 + vn(p*4.1 + 3.3)*.15 
     const n = Math.max(2, Math.round(9*Math.min(1, e.x*e.y*e.z/1.4))); for (let i = 0; i < n; i++){ const s = sphereShell(r), bb = new THREE.Mesh(new THREE.SphereGeometry(R*(.025 + r()*.045), 12, 8), bubbleMat);
       bb.position.set(c.x + s[0]*e.x*.3, c.y + s[1]*e.y*.3, c.z + s[2]*e.z*.3); bb.castShadow = false; m.add(bb); } }
   const sphereShell = r => { let x, y, z; do { x = r()*2 - 1; y = r()*2 - 1; z = r()*2 - 1; } while (x*x + y*y + z*z > 1); return [x, y, z]; };
-  // ---- 琉璃（設計：octo，琉璃蠟燭的圓罐）：兩種顏色像流水一樣混在一起，越厚的地方顏色越深，封著大大小小的氣泡，邊上暗、透光 ----
+  // ---- 琉璃（設計：octo）：兩種顏色像流水一樣混在一起，越厚的地方顏色越深，封著大大小小的氣泡，邊上暗、透光 ----
   const glassMat = (c, s, opt) => { const A = new THREE.Color(c), B = opt.second ? new THREE.Color(opt.second) : (() => { const h = {}; A.getHSL(h); return new THREE.Color().setHSL((h.h + .08) % 1, Math.min(1, h.s*1.05), Math.min(.85, h.l*1.12 + .05)); })();
     const m = new THREE.MeshStandardMaterial({color:'#ffffff', roughness:.08, metalness:0, transparent:true, side:THREE.DoubleSide, depthWrite:false, envMap:softEnv(), envMapIntensity:.6}), so = (s % 89)*.29;
     m.onBeforeCompile = sh => { objPos(sh); sh.uniforms.uA = {value:A}; sh.uniforms.uB = {value:B};
@@ -480,7 +480,7 @@ float fbm(vec3 p){ return vn(p)*.5 + vn(p*2.03 + 7.1)*.28 + vn(p*4.1 + 3.3)*.15 
 #include <dithering_fragment>`); };
     m.customProgramCacheKey = () => 'glass' + (opt.dense ? 'd' : '') + so.toFixed(2); return m; };
   WEARS.glass = (c, s) => ({mat:glassMat(c, s, {}), uv:[1, 1], glass:true});
-  // ---- 彩繪玻璃（設計：octo，琉璃蠟燭的方罐）：一塊一塊不同顏色的玻璃，用深色的鉛條拼起來，每塊中間亮邊上暗 ----
+  // ---- 彩繪玻璃（設計：octo）：一塊一塊不同顏色的玻璃，用深色的鉛條拼起來，每塊中間亮邊上暗 ----
   WEARS.stained = (c, s) => { const A = new THREE.Color(c), h = {}; A.getHSL(h); const pal = [0, .06, -.07, .14, -.14, .3].map((dh, i) => new THREE.Color().setHSL((h.h + dh + 1) % 1, Math.min(1, h.s*(i % 2 ? .9 : 1.1)), Math.min(.85, Math.max(.2, h.l + (i % 3 - 1)*.12))));
     const m = new THREE.MeshStandardMaterial({color:'#ffffff', roughness:.1, transparent:true, side:THREE.DoubleSide, depthWrite:false, envMap:softEnv(), envMapIntensity:.6}), so = (s % 71)*.13;
     m.onBeforeCompile = sh => { objPos(sh); sh.uniforms.uP = {value:pal};
@@ -551,7 +551,7 @@ float fbm(vec3 p){ return vn(p)*.5 + vn(p*2.03 + 7.1)*.28 + vn(p*4.1 + 3.3)*.15 
     return w; }
   // 針織沒有花紋也能穿：一塊一塊鋪的針目
   WEARS.knit = (c) => { const cv = canvas(512, 512), b = canvas(512, 512); knitPaint(cv, b, null, c, c, 512/420*2.4, 512/420*2.4); return {mat:new THREE.MeshPhysicalMaterial({map:mkTex(cv), bumpMap:mkTex(b, true), bumpScale:3, roughness:.95, sheen:1, sheenRoughness:.55, sheenColor:new THREE.Color(c).lerp(new THREE.Color('#ffffff'), .5)}), uv:[2.92, 2.92]}; };
-  // ---- 十字繡（設計：octo 的十字繡徽章）：壓剪影的正面一格一針繡滿，每一針是兩股扭在一起的鼓鼓的線，兩針交叉成 X；
+  // ---- 十字繡（設計：octo）：壓剪影的正面一格一針繡滿，每一針是兩股扭在一起的鼓鼓的線，兩針交叉成 X；
   // 底色也一針一針繡滿，花紋照 SVG 自己的顏色排針；邊用一圈斜斜繞過去的線包起來；背面是毛氈。
   // 只能穿在 extrude 上。零件可寫 stitch（一格多大，預設 .08）、edge（包邊顏色）、back（背面毛氈顏色）
   let _thread = null, _aida = null, _edgeT = {}, _feltB = {};
@@ -595,7 +595,7 @@ float fbm(vec3 p){ return vn(p)*.5 + vn(p*2.03 + 7.1)*.28 + vn(p*4.1 + 3.3)*.15 
           for (const L of [0, 1]){ C.copy(pc).offsetHSL(0, 0, jit[i*2 + L]); im.setColorAt(i*2 + L, C); } });
         im.instanceColor.needsUpdate = true; };
       img.src = /^\s*</.test(pat.svg) ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pat.svg) : pat.svg; } }
-  // ---- 緞面繡（設計：octo 的緞面繡書籤）：亞麻布上，用一根根平行的絲線把每一塊顏色鋪滿；線的方向橫過那一塊比較窄的方向（真的緞面繡就是這樣），
+  // ---- 緞面繡（設計：octo）：亞麻布上，用一根根平行的絲線把每一塊顏色鋪滿；線的方向橫過那一塊比較窄的方向（真的緞面繡就是這樣），
   // 太長的線拆成錯開的幾段；絲線有光澤；邊上一圈手縫的平針。花紋照 SVG 自己的顏色（可以多色），每一塊顏色自己決定線的方向。
   // 只能穿在 extrude 上，永遠是薄薄一片布。零件可寫 run（邊上平針的顏色，false 不要）
   let _silk = null; const linenMaps = {};
@@ -643,7 +643,7 @@ float fbm(vec3 p){ return vn(p)*.5 + vn(p*2.03 + 7.1)*.28 + vn(p*4.1 + 3.3)*.15 
               for (let k = 0; k < n; k++){ const b = k === n - 1 ? t : t0 + L*(k + 1 - (k < n - 1 ? stag*.5 : 0))/n; const c = base.clone().offsetHSL(0, 0, (r() - .5)*.05); thread(nx*oo + dx*a, ny*oo + dy*a, nx*oo + dx*b, ny*oo + dy*b, c, z0); a = b; } } } } });
       flush(); };
     img.src = /^\s*</.test(pat.svg) ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pat.svg) : pat.svg; }
-  // ---- 別針（octo 的十字繡 Claw 徽章背後那一根，原樣搬來）：扁東西背後加一根銀色橫別針，零件寫 "pin": true ----
+  // ---- 別針（設計：octo）：扁東西背後加一根銀色橫別針，零件寫 "pin": true ----
   // 一片長條底板；左邊兩片立起的小鐵片夾一根鉚釘、針繞著它轉；右邊底座 + C 形鉤 + 外面一圈會轉的安全鎖 + 指甲推片
   const silver = new THREE.MeshPhysicalMaterial({color:'#e4e6ea', metalness:1, roughness:.16, clearcoat:.3});
   function barPin(){ const pin = new THREE.Group(), S = silver, add = (geo, x, y, z, f) => { const m = new THREE.Mesh(geo, S); m.position.set(x, y, z); if (f) f(m); m.castShadow = true; pin.add(m); return m; };
@@ -659,7 +659,7 @@ float fbm(vec3 p){ return vn(p)*.5 + vn(p*2.03 + 7.1)*.28 + vn(p*4.1 + 3.3)*.15 
     add(new THREE.TorusGeometry(.078, .016, 12, 30, Math.PI*1.1), .86, .05, -.1, m => m.rotation.set(Math.PI*.9, Math.PI/2, 0));
     add(new THREE.BoxGeometry(.04, .03, .08), .86, -.04, -.17, m => m.rotation.x = .5);
     return pin; }
-  // 橫在背面正中間，長度跟著東西的寬度走（她的徽章上大約是寬度的 57%）
+  // 橫在背面正中間，長度跟著東西的寬度走（大約是寬度的 57%）
   function addPin(m){ const g = m.geometry; g.computeBoundingBox(); const b = g.boundingBox, w = b.max.x - b.min.x, pin = barPin(); if (!silver.envMap){ silver.envMap = softEnv(); silver.envMapIntensity = .85; silver.needsUpdate = true; } pin.scale.setScalar(w*.57/2); pin.position.set((b.min.x + b.max.x)/2, (b.min.y + b.max.y)/2, b.min.z); m.add(pin); }
   // ---- 旋鈕：任何一件衣服都可以再擰三下，湊出我們沒有的材質 ----
   // gloss 亮霧：0 完全吃光（粉筆、素坯），1 亮得像上了一層透明漆；不寫就是衣服自己的樣子

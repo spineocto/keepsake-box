@@ -64,66 +64,9 @@ THINGS.slide = (it) => {
 };
 
 // ---- 鐳射透卡：透明壓克力卡，印一條小膠卷（三格小畫或照片），銅扣；轉動時彩虹光滑過去 ----
-// recipe: {type:'holo', frames:['earring','claw','dok'] 或照片網址, note:'…'}；內建小畫見 HOLO_ART
-const HOLO_ART = (() => {
-  const hog = (g, c) => { g.lineWidth = 5; g.strokeStyle = c.line;
-    for (let i = 0; i <= 11; i++){ const a = (-200 + i*20)*Math.PI/180; g.save(); g.translate(-6 + Math.cos(a)*60, 4 + Math.sin(a)*54); g.rotate(a); g.beginPath(); g.ellipse(0, 0, 26, 11, 0, 0, 7); g.fillStyle = c.spike; g.fill(); g.stroke(); g.restore(); }
-    g.beginPath(); g.ellipse(0, 12, 64, 56, 0, 0, 7); g.fillStyle = c.fill; g.fill(); g.stroke(); g.beginPath(); g.ellipse(30, 22, 36, 32, 0, 0, 7); g.fillStyle = c.face; g.fill(); g.stroke();
-    g.fillStyle = c.eye; g.beginPath(); g.arc(36, 10, 6, 0, 7); g.fill(); g.beginPath(); g.arc(64, 22, 6, 0, 7); g.fill();
-    if (c.blush){ g.fillStyle = c.blush; g.beginPath(); g.ellipse(26, 36, 10, 6, 0, 0, 7); g.fill(); } g.beginPath(); g.arc(44, 30, 8, .2, 1.4); g.stroke();
-    g.fillStyle = c.fill; for (const x of [-26, 14]){ g.beginPath(); g.ellipse(x, 66, 16, 9, 0, 0, 7); g.fill(); g.stroke(); } };
-  const octo = (g, c) => { g.lineCap = 'round'; const legs = k => { const x = -50 + k*20, dir = x < 0 ? -1 : 1; g.beginPath(); g.moveTo(x*.7, 10); g.bezierCurveTo(x*1.2, 50, x*1.6 + dir*10, 70, x*1.7 + dir*24, 52); };
-    for (let k = 0; k < 6; k++){ legs(k); g.strokeStyle = c.line; g.lineWidth = 24; g.stroke(); } for (let k = 0; k < 6; k++){ legs(k); g.strokeStyle = c.fill; g.lineWidth = 14; g.stroke(); }
-    g.beginPath(); g.arc(0, -22, 56, 0, 7); g.fillStyle = c.fill; g.fill(); g.lineWidth = 5; g.strokeStyle = c.line; g.stroke();
-    g.fillStyle = c.eye; g.beginPath(); g.arc(-19, -20, 6, 0, 7); g.fill(); g.beginPath(); g.arc(19, -20, 6, 0, 7); g.fill(); g.beginPath(); g.arc(0, -8, 10, .3, Math.PI - .3); g.strokeStyle = c.eye; g.lineWidth = 4; g.stroke();
-    if (c.blush){ g.fillStyle = c.blush; for (const x of [-34, 34]){ g.beginPath(); g.ellipse(x, -4, 10, 6, 0, 0, 7); g.fill(); } }
-    if (c.spot){ g.fillStyle = c.spot; for (const [x, y, r] of [[-28, -52, 10], [22, -60, 8], [40, -34, 7]]){ g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } } };
-  const cat = (g, c) => { g.lineWidth = 5; g.strokeStyle = c.line; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(46, 66); g.bezierCurveTo(100, 60, 96, 10, 78, -6); g.lineWidth = 20; g.stroke(); g.strokeStyle = c.fill; g.lineWidth = 11; g.stroke(); g.lineWidth = 5; g.strokeStyle = c.line;
-    g.beginPath(); g.ellipse(0, 36, 56, 46, 0, 0, 7); g.fillStyle = c.fill; g.fill(); g.stroke();
-    for (const s of [-1, 1]){ g.beginPath(); g.moveTo(s*40, -46); g.lineTo(s*34, -88); g.lineTo(s*8, -66); g.closePath(); g.fillStyle = c.fill; g.fill(); g.stroke(); }
-    g.beginPath(); g.arc(0, -28, 46, 0, 7); g.fillStyle = c.fill; g.fill(); g.stroke();
-    g.strokeStyle = c.eye; g.lineWidth = 4; for (const x of [-17, 17]){ g.beginPath(); g.arc(x, -26, 8, Math.PI + .3, -.3); g.stroke(); }
-    g.beginPath(); g.arc(-5, -12, 5, .2, Math.PI - .2); g.stroke(); g.beginPath(); g.arc(5, -12, 5, .2, Math.PI - .2); g.stroke();
-    g.lineWidth = 2.5; for (const s of [-1, 1]) for (const d of [-4, 4]){ g.beginPath(); g.moveTo(s*26, -16 + d); g.lineTo(s*52, -18 + d*2.2); g.stroke(); }
-    if (c.blush){ g.fillStyle = c.blush; for (const x of [-28, 28]){ g.beginPath(); g.ellipse(x, -10, 9, 5, 0, 0, 7); g.fill(); } } };
-  const earring = (g, c) => { g.lineCap = 'round'; g.lineJoin = 'round';
-    g.beginPath(); g.moveTo(-30, -86); g.bezierCurveTo(30, -100, 62, -48, 40, -4); g.bezierCurveTo(30, 18, 6, 22, 2, 40); g.bezierCurveTo(-2, 60, -34, 62, -40, 40); g.bezierCurveTo(-46, 18, -60, -10, -58, -40); g.bezierCurveTo(-56, -70, -46, -82, -30, -86); g.closePath();
-    g.fillStyle = c.skin; g.fill(); g.lineWidth = 5; g.strokeStyle = c.line; g.stroke(); g.beginPath(); g.moveTo(-28, -60); g.bezierCurveTo(10, -70, 26, -38, 12, -16); g.lineWidth = 4; g.stroke();
-    g.fillStyle = c.metal; g.beginPath(); g.arc(-20, 42, 6, 0, 7); g.fill(); g.lineWidth = 3; g.strokeStyle = c.metal; g.beginPath(); g.moveTo(-20, 46); g.lineTo(-20, 62); g.stroke();
-    g.save(); g.translate(-20, 82); g.lineWidth = 3.5; g.strokeStyle = c.line;
-    for (let i = 0; i <= 6; i++){ const a = (-170 + i*28)*Math.PI/180; g.save(); g.translate(-3 + Math.cos(a)*16, 2 + Math.sin(a)*14); g.rotate(a); g.beginPath(); g.ellipse(0, 0, 9, 4.5, 0, 0, 7); g.fillStyle = c.spike; g.fill(); g.stroke(); g.restore(); }
-    g.beginPath(); g.ellipse(0, 4, 19, 15, 0, 0, 7); g.fillStyle = c.fill; g.fill(); g.stroke(); g.fillStyle = c.eye; g.beginPath(); g.arc(9, 1, 2.6, 0, 7); g.fill(); g.beginPath(); g.arc(18, 5, 2.4, 0, 7); g.fill(); g.restore();
-    g.strokeStyle = c.line; g.lineWidth = 3; for (const [x, y, r] of [[30, 70, 9], [52, 50, 6]]){ g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); g.stroke(); } };
-  const claw = (g, c) => { const P = 12, px = (x, y, w = 1, h = 1) => g.fillRect(x*P, y*P, w*P, h*P); g.save(); g.translate(-5*P, -4*P);
-    g.fillStyle = c.line; px(-.3, -.3, 10.6, 6.6); px(-2.3, 1.7, 2.6, 2.6); px(9.7, 1.7, 2.6, 2.6); for (const x of [.7, 2.7, 6.7, 8.7]) px(x, 6, 1.6, 2.3);
-    g.fillStyle = c.fill; px(0, 0, 10, 6); px(-2, 2, 2, 2); px(10, 2, 2, 2); for (const x of [1, 3, 7, 9]) px(x, 6, 1, 2);
-    g.fillStyle = c.eye; px(2.5, 1.5, 1, 2); px(6.5, 1.5, 1, 2); if (c.blush){ g.fillStyle = c.blush; px(1.3, 3.8, 1.4, .8); px(7.3, 3.8, 1.4, .8); } g.restore(); };
-  const dok = (g, c) => { g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = c.line;
-    g.beginPath(); g.ellipse(0, 52, 46, 34, 0, 0, 7); g.fillStyle = c.white; g.fill(); g.stroke(); for (const x of [-20, 20]){ g.beginPath(); g.ellipse(x, 82, 13, 8, 0, 0, 7); g.fillStyle = c.white; g.fill(); g.stroke(); }
-    for (const s of [-1, 1]){ g.beginPath(); g.moveTo(s*30, -54); g.quadraticCurveTo(s*68, -60, s*58, -14); g.quadraticCurveTo(s*44, -24, s*34, -30); g.closePath(); g.fillStyle = c.patch; g.fill(); g.stroke(); }
-    g.beginPath(); g.ellipse(0, -18, 48, 42, 0, 0, 7); g.fillStyle = c.patch; g.fill();
-    g.save(); g.clip(); g.fillStyle = c.white; g.beginPath(); g.moveTo(-8, -64); g.quadraticCurveTo(-4, -30, -26, 30); g.lineTo(26, 30); g.quadraticCurveTo(4, -30, 8, -64); g.closePath(); g.fill(); g.restore();
-    g.beginPath(); g.ellipse(0, -18, 48, 42, 0, 0, 7); g.stroke(); g.fillStyle = c.eye; for (const s of [-1, 1]){ g.beginPath(); g.arc(s*20, -22, 5.5, 0, 7); g.fill(); }
-    g.beginPath(); g.ellipse(0, -2, 8, 6, 0, 0, 7); g.fill(); g.strokeStyle = c.eye; g.lineWidth = 3.5; g.beginPath(); g.moveTo(0, 4); g.quadraticCurveTo(-6, 12, -12, 8); g.moveTo(0, 4); g.quadraticCurveTo(6, 12, 12, 8); g.stroke();
-    if (c.blush){ g.fillStyle = c.blush; for (const x of [-30, 30]){ g.beginPath(); g.ellipse(x, -4, 8, 5, 0, 0, 7); g.fill(); } }
-    g.fillStyle = c.heart; g.save(); g.translate(0, 48); g.scale(1.3, 1.3); g.beginPath(); g.moveTo(0, 8); g.bezierCurveTo(-14, -2, -8, -14, 0, -6); g.bezierCurveTo(8, -14, 14, -2, 0, 8); g.fill(); g.restore(); };
-  const stack = (g, c) => { g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = c.line;
-    rrectP(g, -42, 34, 84, 46, 10); g.fillStyle = c.base; g.fill(); g.stroke(); g.beginPath(); g.moveTo(-14, 34); g.lineTo(-14, 24); g.lineTo(14, 24); g.lineTo(14, 34); g.stroke();
-    rrectP(g, -58, -70, 116, 96, 20); g.fillStyle = c.fill; g.fill(); g.stroke(); rrectP(g, -46, -58, 92, 72, 12); g.fillStyle = c.screen; g.fill();
-    g.fillStyle = c.eye; for (const s of [-1, 1]){ g.beginPath(); g.arc(s*20, -28, 8, 0, 7); g.fill(); } g.strokeStyle = c.eye; g.lineWidth = 4; g.beginPath(); g.moveTo(-10, -4); g.lineTo(10, -4); g.stroke();
-    g.fillStyle = c.speck; for (const [x, y] of [[-30, 50], [-18, 62], [-4, 48], [10, 66], [24, 52], [34, 64], [-34, 68], [18, 42]]){ g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); } };
-  return {
-    hedgehog:[hog, {line:'#6b5a8c', spike:'#b9a2e0', fill:'#f6efe4', face:'#fbf6ee', eye:'#3b2e52', blush:'#f5b2bf'}],
-    octopus:[octo, {line:'#4f6a9c', fill:'#a9c3ee', eye:'#24324f', blush:'#f5b2bf', spot:'#b48ad8'}],
-    cat:[cat, {line:'#7a6a5c', fill:'#f3e6d6', eye:'#3a2e26', blush:'#f5b2bf'}],
-    earring:[earring, {skin:'#fde8dc', line:'#7a62b0', metal:'#b9a6d8', fill:'#e9def7', spike:'#bba5e2', eye:'#3b2e52'}],
-    claw:[claw, {fill:'#d97757', line:'#a9503a', eye:'#2b1610', blush:'#f2b39e'}],
-    dok:[dok, {white:'#fbf7f0', patch:'#4a4552', line:'#6b6078', eye:'#2a2530', blush:'#f5b2bf', heart:'#e58aa0'}],
-    stack:[stack, {fill:'#f6f3ee', line:'#7a7f8c', base:'#e4e0da', screen:'#2a2d36', eye:'#bfe6ff', speck:'#55585f'}] };
-})();
+// recipe: {thing:'holo', frames:[照片網址、data: 圖、或自己畫的 SVG，最多四格], note:'…'}；沒給圖的格子是空的透明片
 THINGS.holo = (it) => {
-  const CW = 1.32, CH = 2.5, CT = .05, HY = CH/2 - .17, frames = [].concat(it.frames || ['hedgehog', 'octopus', 'cat']).slice(0, 4), N = frames.length;
+  const CW = 1.32, CH = 2.5, CT = .05, HY = CH/2 - .17, frames = [].concat(it.frames || [null, null, null]).slice(0, 4), N = frames.length;
   const cs = new THREE.Shape(), r = .13; cs.moveTo(-CW/2 + r, -CH/2); cs.lineTo(CW/2 - r, -CH/2); cs.quadraticCurveTo(CW/2, -CH/2, CW/2, -CH/2 + r); cs.lineTo(CW/2, CH/2 - r); cs.quadraticCurveTo(CW/2, CH/2, CW/2 - r, CH/2); cs.lineTo(-CW/2 + r, CH/2); cs.quadraticCurveTo(-CW/2, CH/2, -CW/2, CH/2 - r); cs.lineTo(-CW/2, -CH/2 + r); cs.quadraticCurveTo(-CW/2, -CH/2, -CW/2 + r, -CH/2);
   const hole = new THREE.Path(); hole.absarc(0, HY, .07, 0, Math.PI*2, true); cs.holes.push(hole);
   const card = new THREE.Group();
@@ -141,12 +84,11 @@ THINGS.holo = (it) => {
     for (let k = 0; k < N - 1; k++) g.fillRect(58, 16 + fh*(k + 1) + 12*k, w - 116, 12);
     g.globalCompositeOperation = 'destination-out'; for (let y = 18; y < h - 30; y += 58) for (const x of [16, w - 42]){ rrectP(g, x, y, 26, 34, 5); g.fill(); } g.globalCompositeOperation = 'source-over';
     frames.forEach((f, k) => { const y0 = 16 + k*(fh + 12); g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(58, y0, w - 116, fh);
-      const art = HOLO_ART[f]; if (art){ g.save(); g.translate(w/2, y0 + fh/2 + 6); g.scale(fh/220, fh/220); art[0](g, art[1]); g.restore(); }
-      else if (imgs[k]) coverDraw(g, imgs[k], 64, y0 + 6, w - 128, fh - 12);
+      if (imgs[k]) coverDraw(g, imgs[k], 64, y0 + 6, w - 128, fh - 12);
       else if (FILM_SCENES[f]){ const fc = document.createElement('canvas'); fc.width = w - 128; fc.height = Math.round(fh - 12); FILM_SCENES[f](fc.getContext('2d'), fc.width, fc.height, rnd(60 + k)); g.drawImage(fc, 64, y0 + 6); }
       g.fillStyle = 'rgba(255,255,255,.85)'; g.font = 'bold 18px monospace'; g.textAlign = 'center'; g.fillText('0' + (k + 1), w - 29, y0 + 12); });
     print.needsUpdate = true; };
-  frames.forEach((f, k) => { if (!HOLO_ART[f] && !FILM_SCENES[f]) loadImg(f, im => { imgs[k] = im; paint(); }); }); paint();
+  frames.forEach((f, k) => { if (f && !FILM_SCENES[f]) loadImg(/^\s*</.test(f) ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(f) : f, im => { imgs[k] = im; paint(); }); }); paint();
   print.wrapS = print.wrapT = THREE.ClampToEdgeWrapping;
   // 雙面印刷：翻過來看到的是透過壓克力的反面（真的透卡就是這樣），不會整張空掉；有影子，不會像飄著
   const prM = new THREE.MeshStandardMaterial({map:print, transparent:true, roughness:.5, depthWrite:false, side:THREE.DoubleSide, alphaTest:.02});

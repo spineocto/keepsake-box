@@ -59,7 +59,7 @@ function lumpy(geo, amt = .025, seed = 1){ const p = geo.attributes.position, v 
   geo.computeVertexNormals(); return geo; }
 // 把一件東西裡不會動的小零件按材質合併成一個網格：畫面一模一樣，但一次畫完，不用畫幾百次。
 // 會動的部分是自己量出來的：先記下每個零件的位置，讓 tick 跑兩下，有變的就是會動的，整條分支都不碰。
-// 一件東西如果用 InstancedMesh 畫（刺蝟的刺），量大小時一根一根量，跟以前每根是獨立網格時一樣緊，不會因為整團的外框被轉斜而變大
+// 一件東西如果用 InstancedMesh 畫（一根一根的刺、雪花），量大小時一根一根量，跟以前每根是獨立網格時一樣緊，不會因為整團的外框被轉斜而變大
 { const _ebo = THREE.Box3.prototype.expandByObject, _M = new THREE.Matrix4(), _b = new THREE.Box3();
   THREE.Box3.prototype.expandByObject = function(o, precise){ if (!(o.isInstancedMesh && o.userData.solid)) return _ebo.call(this, o, precise);
     o.updateWorldMatrix(false, false); const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();

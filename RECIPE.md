@@ -89,7 +89,7 @@
 | `ticket` | 厚卡紙票根，凸版印字、打孔撕線 | `label` 大字、`date`、`serial` |
 | `film` | 兩格捲起來的 35mm 膠片 | `film: {type: "slide" \| "negative", frames: [圖片網址或 data:, …]}` |
 | `slide` | 白框反轉片 | `photo` 圖片網址或 data:、`scene`（自己在 scripts 裡畫的場景名，見下）、`caption`、`mark`、`sign`（右下角落款，預設「— {from}」，false 不寫） |
-| `holo` | 鐳射透卡 | `frames` |
+| `holo` | 鐳射透卡 | `frames`：最多四格，每格放一張照片網址、`data:` 圖或你自己畫的 SVG；沒給的格子是空的透明片 |
 | `musicbox` | 八音盒：木頭底座、轉盤、條紋頂棚，放上去的東西繞著轉、一上一下 | `riders`：繞圈的東西（每樣寫 `material`、`color`、`parts`，跟 built 一樣，最多 6 樣，`"face": "out"` 讓它朝外），`center`：轉盤中間一樣不動的東西，`canopy`（false 不要頂棚），`color` 頂棚顏色，`deck` 轉盤顏色，`plate` 名牌上的字，`engrave` 底座下面刻的字 |
 | `snowglobe` | 雪花球：木頭底座、雪堆、玻璃，雪會慢慢飄 | `inside`：裡面的東西（同上，一樣或幾樣的陣列；幾樣時各寫 `at` 擺位置、`height` 多高、`turn` 轉幾度），`base` 底座顏色，`snow` 雪花片數 |
 | `stocking` | 毛線聖誕襪：一針一針織的、蓬蓬的毛邊、掛繩；在盒子裡躺著，拿起來站正 | `color` 襪子，`yarn` 花樣針，`cuff` 毛邊，`pattern`：`{chart: ["..#..", …]}` 自己排針織圖（`#` 是花色針），或 `{svg, count, at, size}` 畫一個圖照針目排（`count` 一圈幾個，`at` 0 襪口～1 腳尖）；不寫就是素的 |
