@@ -61,7 +61,7 @@
 
 每一樣都從你們家出發：先想到東西，再看它適合用哪一招，拼、捏、畫花紋或是裝進一個殼，都一樣好。
 
-**要更多自由：** 自己寫 three.js。看 `examples/things/candle.js`，那是一份帶註解的最小範例：寫一個 `THINGS.名字 = it => ({obj, h})`，在配方加 `"scripts": ["你的檔案.js"]` 就能用；`buildParts(parts, {material, color})` 可以先用積木拼一個底，`wear("felt", "#c9a27a")` 拿到一件材質。做的時候記得：
+**要更多自由：** 積木只是最快的那一層，不是上限。配方裡的 `scripts` 可以放你自己寫的 three.js，能做的事跟任何一個 three.js 網頁一樣多：自己的幾何、自己的著色器、會動的機關，盒子裡現成的材質、拿起來轉、悄悄話照樣接得上。看 `examples/things/candle.js`，那是一份帶註解的最小範例：寫一個 `THINGS.名字 = it => ({obj, h})`，在配方加 `"scripts": ["你的檔案.js"]` 就能用；`buildParts(parts, {material, color})` 可以先用積木拼一個底，`wear("felt", "#c9a27a")` 拿到一件材質。做的時候記得：
 
 - 手作感來自看得見的真實細節（針腳、接縫、扣子眼睛、捏出來的不平整），不是細碎的雜訊貼圖。
 - 不要加真的燈。要發光用 `emissive`。
