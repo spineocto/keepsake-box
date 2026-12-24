@@ -129,6 +129,7 @@ for i, it in enumerate(r.get('items', [])):
   k = it.get('thing') or it.get('type'); nm = f'items[{i}]（{it.get("title") or it.get("caption") or k}）'
   sc = it.get('scene')
   if sc and sc not in scenes: warn(f'{nm} 的 scene「{sc}」沒有人畫過（引擎不附現成的圖），會是一張空白相紙。要嘛放 photo，要嘛在 scripts 裡寫 FILM_SCENES.{sc} = (g, w, h, r) => {{…}}')
+  if k == 'book' and not it.get('pages'): warn(f'{nm} 沒有 pages，會是一本空白的書。一頁寫一個 {{"image": …, "text": …}}（見 RECIPE.md「繪本」）')
   if k in ('polaroid', 'postcard', 'slide') and not it.get('photo') and not sc: warn(f'{nm} 沒有圖，會是一張空白相紙。可以放照片，或放你自己畫的圖（SVG、畫圖工具都行，見 RECIPE.md「圖從哪裡來」）')
   if k == 'film':
     fr = (it.get('film') or {}).get('frames') or []

@@ -1,6 +1,6 @@
 // ================= 拆、拿、轉、讀 =================
 const hint = document.getElementById('hint');
-const HT = Object.assign({open:'點一下緞帶', pick:'拿一樣起來看看 · 點盒蓋可以蓋回去', turn:'拖著轉，翻到背面看悄悄話', back:'點旁邊放回去', turnPure:'拖著轉，轉到背面聽悄悄話'}, R.hints || {});
+const HT = Object.assign({open:'點一下緞帶', pick:'拿一樣起來看看 · 點盒蓋可以蓋回去', turn:'拖著轉，翻到背面看悄悄話', back:'點旁邊放回去', turnPure:'拖著轉，轉到背面聽悄悄話', book:'點一下打開 · 拖著轉', bookTurn:'點右頁翻下一頁 · 點左頁翻回來', bookEnd:'點右邊闔上 · 點左頁翻回來'}, R.hints || {});
 // 純享版：不掛吊牌，轉到背面時悄悄話浮出來
 if (PETAL && !(R.hints && R.hints.pick)) HT.pick = '拿一樣起來看看 · 點包裝紙可以包回去';
 const pure = true; // 只有純享版：東西身上不掛吊牌，轉到背面悄悄話自己浮出來
@@ -63,10 +63,12 @@ async function pick(h){
   const tag = h.userData.tag; if (tag){ tag.userData.home = {p:tag.position.clone(), r:tag.rotation.clone()}; const tb = new THREE.Box3().setFromObject(h.children[0]), ts2 = tb.getSize(new THREE.Vector3()); const lb = h.userData.lbb, lc = lb.getCenter(new THREE.Vector3()), ls = lb.getSize(new THREE.Vector3()), tagSpot = new THREE.Vector3(lc.x + Math.hypot(ls.x, ls.z)*.42 + .9, lc.y + ls.y*.1, lc.z); const tp = tag.position.clone(), tr = tag.rotation.clone(); tween(800, t => { const e = ease(t); tag.position.lerpVectors(tp, tagSpot, e); tag.scale.setScalar(.62 + .13*e); tag.rotation.set(tr.x*(1 - e), tr.y*(1 - e), tr.z*(1 - e) + e*(-.12)); }); }
   const lie = h.userData.made && h.userData.made.lie, inr = h.children[0];
   await tween(800, t => { const e = ease(t); h.position.lerpVectors(fp, target, e); h.position.y += Math.sin(e*Math.PI)*.6; h.scale.setScalar(fs + (ts - fs)*e); h.quaternion.slerpQuaternions(fq, tq, e); if (lie) inr.rotation.set(lie[0]*(1 - e), lie[1]*(1 - e), lie[2]*(1 - e)); if (h.userData.made && h.userData.made.hold) h.userData.made.hold(e); veilM.opacity = e*.45; });
-  pitch = 0; state = 'held'; say(window.__hasFlame && window.__hasFlame(h) ? (HT.light || '點一下點燃 · 拖著轉') : pure ? HT.turnPure : HT.turn); if (window.__duang) window.__duang(h, .8);
+  pitch = 0; state = 'held'; say(bookOf(h) ? HT.book : window.__hasFlame && window.__hasFlame(h) ? (HT.light || '點一下點燃 · 拖著轉') : pure ? HT.turnPure : HT.turn); if (window.__duang) window.__duang(h, .8);
 }
+const bookOf = h => h && h.userData.made && h.userData.made.obj.userData.book;
+function bookHint(b){ return b.cur === 0 ? HT.book : b.cur >= b.count ? HT.bookEnd : HT.bookTurn; }
 async function putBack(){
-  if (state !== 'held') return; if (window.__light) window.__light(held, false); state = 'busy'; whisper.classList.remove('on'); whisper.dataset.n = ''; say(HT.pick);
+  if (state !== 'held') return; if (bookOf(held)) bookOf(held).reset(); if (window.__light) window.__light(held, false); state = 'busy'; whisper.classList.remove('on'); whisper.dataset.n = ''; say(HT.pick);
   const h = held, home = h.userData.home; const tag = h.userData.tag; if (tag && tag.userData.home){ const tp = tag.position.clone(), tr = tag.rotation.clone(), th = tag.userData.home; tween(700, t => { const e = ease(t); tag.position.lerpVectors(tp, th.p, e); tag.rotation.set(tr.x + (th.r.x - tr.x)*e, tr.y + (th.r.y - tr.y)*e, tr.z + (th.r.z - tr.z)*e); tag.scale.setScalar(.75 - .13*e); }); }
   const fp = h.position.clone(), fq = h.quaternion.clone(), fs = h.scale.x;
   const wHome = home.p.clone().applyMatrix4(boxG.matrixWorld);
@@ -100,7 +102,7 @@ cv.addEventListener('pointermove', e => { if (!dragging) return; const dx = e.cl
 cv.addEventListener('pointerup', e => { const wasDrag = moved > 8; dragging = null; if (state === 'letter'){ LS.up(); if (!wasDrag && LS.open) LS.click(); return; } if (wasDrag) return;
   if (state === 'closed'){ if (hitList(e, [lid, boxG].concat(petalG ? [petalG] : [])).length) openBox(); return; }
   if (state === 'open'){ const h = hitList(e, picks.concat([petalG || lid]))[0]; if (h){ const o = ownerOf(h.object); if (o) pick(o); else closeBox(); } return; }
-  if (state === 'held'){ if (!hitList(e, [held]).length) putBack(); else { if (window.__duang) window.__duang(held, 1); if (window.__light) window.__light(held); } } });
+  if (state === 'held'){ const hh = hitList(e, [held]); if (!hh.length) putBack(); else if (bookOf(held)){ const ob = held.userData.made.obj, b = ob.userData.book; b.tap(ob.worldToLocal(hh[0].point.clone()).x); say(bookHint(b)); } else { if (window.__duang) window.__duang(held, 1); if (window.__light) window.__light(held); } } });
 let orbit = 0, orbEl = 0; const sph = new THREE.Spherical();
 // 信
 const sheet = document.getElementById('sheet');
@@ -149,7 +151,7 @@ function loop(now){
   for (let i = tweens.length - 1; i >= 0; i--){ const w = tweens[i], k = Math.min(1, Math.max(0, (now - w.t0)/w.dur)); if (now >= w.t0) w.fn(k); if (k >= 1){ tweens.splice(i, 1); w.res(); } }
   const k = camNow.k || 1, base = camNow.p.clone().sub(camNow.l).multiplyScalar(k);
   sph.setFromVector3(base); sph.theta += orbit; sph.phi = Math.max(.12, Math.min(1.42, sph.phi - orbEl)); base.setFromSpherical(sph); cam.position.copy(camNow.l).add(base); cam.lookAt(camNow.l);
-  if (held && state === 'held'){ if (!dragging){ vy *= .94; yaw += vy + .003; } pitch = Math.max(-1.4, Math.min(1.6, pitch));
+  if (held && state === 'held'){ if (!dragging){ const bk = bookOf(held); if (bk && bk.open){ yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw))*.88; pitch *= .88; vy = 0; } else { vy *= .94; yaw += vy + .003; } } // 打開的書不自己轉，慢慢擺正給人讀 pitch = Math.max(-1.4, Math.min(1.6, pitch));
     const cq = cam.quaternion, qv = new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ')); held.quaternion.copy(cq).multiply(qv).multiply(cq.clone().invert()).multiply(baseQ); held.position.copy(held.userData.view);
     held.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(pure ? held.children[0] : held), c = bb.getCenter(new THREE.Vector3()); held.position.sub(c.sub(held.userData.view)); }
   if (held && state === 'held'){ const note = (held.userData.it || {}).note; const show = pure && note && Math.cos(yaw)*Math.cos(pitch) < .1; if (show && whisper.dataset.n !== note){ whisper.dataset.n = note; let k = 0; whisper.innerHTML = note.split('\n').map(line => [...line].map(ch => `<span style="animation-delay:${(k++)*70}ms">${ch === ' ' ? '&nbsp;' : ch.replace(/[&<>]/g, '')}</span>`).join('')).join('<br>'); } whisper.classList.toggle('on', !!show); }
@@ -164,7 +166,7 @@ if (R.solo) setTimeout(async () => { await openBox(); pick(picks.filter(p => !p.
 window.__dbg = () => boxG.children.map((c, i) => { const bb = new THREE.Box3().setFromObject(c); return i + " " + c.type + " " + [bb.min.x, bb.max.x, bb.min.y, bb.max.y, bb.min.z, bb.max.z].map(x => x.toFixed(2)).join(","); }).join("\n");
 window.__hideBed = () => { boxG.children[boxG.children.length - 1].visible = false; };
 window.__ray = (x, y) => { const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(x/innerWidth*2 - 1, -y/innerHeight*2 + 1), cam); return rc.intersectObjects(scene.children, true).slice(0, 4).map(h => [h.object.type, h.object.geometry.type, h.distance.toFixed(3), h.point.toArray().map(v => v.toFixed(3)).join(','), h.object.material && (h.object.material.length ? 'multi' : (h.object.material.color && h.object.material.color.getHexString()))].join(' ')); };
-window.__box = {petal:e => { ribbon.visible = false; if (lidCard) lidCard.visible = false; setPetal(e); },close:() => closeBox(), open:openBox, pick:i => pick(picks.filter(p => !p.userData.letter)[i]), letter:() => LS ? pick(envelope) : showLetter(), lclick:() => LS && LS.click(), lclose:() => closeLetter(), back:putBack, flip:() => { if (state === 'held'){ yaw = Math.PI; pitch = 0; vy = 0; } }, turn:(a, b = 0) => { if (state === 'held'){ yaw = a; pitch = b; vy = 0; } }, state:() => state, held:() => state === 'held' ? held : null, env:() => envelope, items:() => picks.filter(p => !p.userData.letter).map(p => { const it = p.userData.it || {}; return it.title || it.thing || ''; })};
+window.__box = {petal:e => { ribbon.visible = false; if (lidCard) lidCard.visible = false; setPetal(e); },close:() => closeBox(), open:openBox, pick:i => pick(picks.filter(p => !p.userData.letter)[i]), letter:() => LS ? pick(envelope) : showLetter(), lclick:() => LS && LS.click(), lclose:() => closeLetter(), back:putBack, flip:() => { if (state === 'held'){ yaw = Math.PI; pitch = 0; vy = 0; } }, turn:(a, b = 0) => { if (state === 'held'){ yaw = a; pitch = b; vy = 0; } }, book:(d = 1, now) => { const b = bookOf(held); if (!b) return null; if (d){ b.tap(d > 0 ? 99 : -99, now); say(bookHint(b)); } return {cur:b.cur, count:b.count}; }, state:() => state, held:() => state === 'held' ? held : null, env:() => envelope, items:() => picks.filter(p => !p.userData.letter).map(p => { const it = p.userData.it || {}; return it.title || it.thing || ''; })};
 window.__perf = () => ({calls:renderer.info.render.calls, tris:renderer.info.render.triangles, geos:renderer.info.memory.geometries, tex:renderer.info.memory.textures, items:window.__tm, boot:Math.round(performance.now())});
 window.__pk = i => picks[i];
 window.__census = () => { const out = {}; const add = (k, o) => { const e = out[k] = out[k] || [0, 0, 0]; e[0]++; const g = o.geometry, n = g.index ? g.index.count/3 : g.attributes.position.count/3; e[1] += Math.round(n*(o.isInstancedMesh ? o.count : 1)); if (o.castShadow) e[2]++; };

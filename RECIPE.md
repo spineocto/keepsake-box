@@ -7,7 +7,7 @@
 | 形狀 | 你們家自己的東西用積木拼出來（球、方塊、圓柱、膠囊、甜甜圈、轉一圈、壓剪影），動物有現成的骨架 | `built`、`critter` |
 | 材質 | 拼好的東西穿什麼：羊毛氈、毛絨、小玩偶、黏土、針織、木頭…… | `material` |
 | 花紋 | 你自己畫一張 SVG，引擎照材質的做法把它做進去（戳的、畫的、織的、燒的、繡的） | `pattern` |
-| 載體 | 有自己機關的成品，直接換照片和字：拍立得、明信片、票根、膠片、反轉片、鐳射透卡、信 | `polaroid` `postcard` `ticket` `film` `slide` `holo` `letter` |
+| 載體 | 有自己機關的成品，直接換照片和字：拍立得、明信片、票根、膠片、反轉片、鐳射透卡、繪本、信 | `polaroid` `postcard` `ticket` `film` `slide` `holo` `book` `letter` |
 | 盒子 | 包裝紙、蓋子、吊牌、內襯、墊子 | `wrap` `lid` `tag` `colors` |
 
 
@@ -98,6 +98,7 @@
 | `built` | 用積木拼的你們家的東西，見下面 | `parts`、`material`、`rotate` |
 | `polaroid` | 拍立得：方形相片 + 底下手寫一行 | `photo` 網址或 data:、`scene`、`caption`、`date`、`focus:[x,y]` 照片對準哪裡、`color` 框色、`ink` |
 | `postcard` | 明信片：正面照片，背面手寫 + 郵票 + 郵戳 | `photo`、`scene`、`caption`（正面一行字）、`border`、`stamp`（一兩個字，或自己畫的場景名；預設 from 的第一個字）、`stampColor`、`date`、`to`、`sign`、`color` 紙色 |
+| `book` | 繪本：一本闔著的硬殼小書，拿起來點一下打開，點右頁翻下一頁、點左頁翻回來，翻完點右邊闔上 | `pages`、`cover`、`paper`、`endpaper`、`size`，見下面「繪本」 |
 
 寫錯 `thing` 名字，build 會直接停下來、說是哪一樣；沒寫 `thing` 會做成票根。
 
@@ -115,6 +116,27 @@
   {"material": "felt", "color": "#c9566c", "at": [0, 0, 0.45], "height": 0.35, "turn": 20, "parts": […]}
 ]
 ```
+
+### 繪本
+
+```json
+{"thing": "book", "title": "冬天的小書",
+ "cover": {"title": "冬天的小書", "color": "#7b8f86", "material": "cloth"},
+ "paper": {"color": "#f9f4ea", "kind": "handmade"},
+ "pages": [
+   {"text": "給你的一本小書"},
+   {"image": "img/第一頁.png", "text": "那天下雪"},
+   {"image": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 450'>…</svg>"}
+ ]}
+```
+
+- `pages`：一頁一個，照順序。`image` 一張圖（你自己畫的圖：直接一段 `<svg …>…</svg>`，或畫圖工具存的檔；照片：路徑、網址、data:），`text` 一兩行字，兩個都寫就圖在上、字在下，只寫字就放在頁面中間。每頁還可以寫 `size` 字多大（預設 46）、`ink` 字的顏色。一張紙有正反兩面，所以兩頁是一張；單數頁數最後會補一頁空白。
+- `cover`：`title` 書名、`color` 封面顏色、`material` 封面的料子：書自己的 `cloth` 布面、`kraft` 牛皮紙、`paper` 紙，也可以穿積木的任何一件衣服（`felt`、`leather`、`knit`、`suede`、`wood`、`carved`……，見「材質」），`gloss`、`glow`、`fuzz` 旋鈕也能寫在 `cover` 裡、`image` 封面上的圖、`label: false` 不要書名籤（字直接印在封面上）、`labelColor`、`ink`。
+- `paper`：一個顏色，或 `{color, kind}`，`kind` 是 `handmade` 手抄紙（有纖維）或 `plain` 平紙。
+- `endpaper` 蝴蝶頁（封面裡那一面）的顏色，`size: [頁寬, 頁高]`（預設 `[2.2, 2.9]`），`numbers: false` 不要頁碼。
+- `--sheet` 會把書一頁一頁翻開，每一個攤開的跨頁拍一張，畫的圖和字放得對不對，在聯絡表上就看得到。
+
+範例：`examples/book.json`。
 
 ### 圖從哪裡來
 
