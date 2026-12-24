@@ -3,12 +3,8 @@ const hint = document.getElementById('hint');
 const HT = Object.assign({open:'點一下緞帶', pick:'拿一樣起來看看 · 點盒蓋可以蓋回去', turn:'拖著轉，翻到背面看悄悄話', back:'點旁邊放回去', turnPure:'拖著轉，轉到背面聽悄悄話'}, R.hints || {});
 // 純享版：不掛吊牌，轉到背面時悄悄話浮出來
 if (PETAL && !(R.hints && R.hints.pick)) HT.pick = '拿一樣起來看看 · 點包裝紙可以包回去';
-let pure = R.tags !== true || // 預設純享版：不掛吊牌，轉到背面悄悄話自己浮出來；"tags": true 才掛
-  /[?&]pure/.test(location.search);
-const tagBtn = document.getElementById('tagbtn'); if (!R.tagToggle) tagBtn.style.display = 'none'; const whisper = document.getElementById('whisper');
-function applyPure(){ tagBtn.textContent = pure ? '純享 · 不掛吊牌' : '掛著吊牌'; if (typeof picks !== 'undefined') picks.forEach(p => { if (p.userData.tag) p.userData.tag.visible = !pure; }); }
-tagBtn.onclick = e => { e.stopPropagation(); pure = !pure; applyPure(); if (state === 'held') say(pure ? HT.turnPure : HT.turn); };
-tagBtn.addEventListener('pointerdown', e => e.stopPropagation());
+const pure = true; // 只有純享版：東西身上不掛吊牌，轉到背面悄悄話自己浮出來
+const whisper = document.getElementById('whisper');
 window.__say = t => say(t);
 function say(t){ hint.classList.remove('on'); setTimeout(() => { hint.textContent = t; hint.classList.add('on'); }, 250); }
 const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
@@ -164,12 +160,11 @@ function loop(now){
   // 第二遍只畫手上那一件，陰影圖剛剛畫過了，不用再畫一次（以前每幀陰影畫兩遍）
   if (held){ renderer.clearDepth(); cam.layers.set(1); const au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.render(scene, cam); renderer.shadowMap.autoUpdate = au; }
 }
-applyPure();
 if (R.solo) setTimeout(async () => { await openBox(); pick(picks.filter(p => !p.userData.letter)[0]); }, 400);
 window.__dbg = () => boxG.children.map((c, i) => { const bb = new THREE.Box3().setFromObject(c); return i + " " + c.type + " " + [bb.min.x, bb.max.x, bb.min.y, bb.max.y, bb.min.z, bb.max.z].map(x => x.toFixed(2)).join(","); }).join("\n");
 window.__hideBed = () => { boxG.children[boxG.children.length - 1].visible = false; };
 window.__ray = (x, y) => { const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(x/innerWidth*2 - 1, -y/innerHeight*2 + 1), cam); return rc.intersectObjects(scene.children, true).slice(0, 4).map(h => [h.object.type, h.object.geometry.type, h.distance.toFixed(3), h.point.toArray().map(v => v.toFixed(3)).join(','), h.object.material && (h.object.material.length ? 'multi' : (h.object.material.color && h.object.material.color.getHexString()))].join(' ')); };
-window.__box = {petal:e => { ribbon.visible = false; if (lidCard) lidCard.visible = false; setPetal(e); },pure:v => { pure = v; applyPure(); }, close:() => closeBox(), open:openBox, pick:i => pick(picks.filter(p => !p.userData.letter)[i]), letter:() => LS ? pick(envelope) : showLetter(), lclick:() => LS && LS.click(), lclose:() => closeLetter(), back:putBack, flip:() => { if (state === 'held'){ yaw = Math.PI; pitch = 0; vy = 0; } }, turn:(a, b = 0) => { if (state === 'held'){ yaw = a; pitch = b; vy = 0; } }, state:() => state, held:() => state === 'held' ? held : null, env:() => envelope, items:() => picks.filter(p => !p.userData.letter).map(p => { const it = p.userData.it || {}; return it.title || it.thing || ''; })};
+window.__box = {petal:e => { ribbon.visible = false; if (lidCard) lidCard.visible = false; setPetal(e); },close:() => closeBox(), open:openBox, pick:i => pick(picks.filter(p => !p.userData.letter)[i]), letter:() => LS ? pick(envelope) : showLetter(), lclick:() => LS && LS.click(), lclose:() => closeLetter(), back:putBack, flip:() => { if (state === 'held'){ yaw = Math.PI; pitch = 0; vy = 0; } }, turn:(a, b = 0) => { if (state === 'held'){ yaw = a; pitch = b; vy = 0; } }, state:() => state, held:() => state === 'held' ? held : null, env:() => envelope, items:() => picks.filter(p => !p.userData.letter).map(p => { const it = p.userData.it || {}; return it.title || it.thing || ''; })};
 window.__perf = () => ({calls:renderer.info.render.calls, tris:renderer.info.render.triangles, geos:renderer.info.memory.geometries, tex:renderer.info.memory.textures, items:window.__tm, boot:Math.round(performance.now())});
 window.__pk = i => picks[i];
 window.__census = () => { const out = {}; const add = (k, o) => { const e = out[k] = out[k] || [0, 0, 0]; e[0]++; const g = o.geometry, n = g.index ? g.index.count/3 : g.attributes.position.count/3; e[1] += Math.round(n*(o.isInstancedMesh ? o.count : 1)); if (o.castShadow) e[2]++; };

@@ -1,7 +1,6 @@
 {
   "to": "你",
   "from": "我",
-  "tags": false,
   "box": {"fit": 0.92},
   "colors": {"lining": "#a9b9c9", "bed": "#d9cbb8"},
   "items": [

@@ -6,7 +6,6 @@
   "wrap": {"material": "stamped", "stamp": {"shapes": ["star", "snowflake"], "spacing": 0.8, "size": 1.25}},
   "box": {"fit": 0.86},
   "colors": {"lining": "#a996c9", "bed": "#d6c3b4"},
-  "tags": false,
   "items": [{"thing": "candle", "title": "小蠟燭", "color": "#e8c9c0", "note": "停電那晚\n我們點的那一根。"}],
   "letter": {
     "greeting": "親愛的你：",

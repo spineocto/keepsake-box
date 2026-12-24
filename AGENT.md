@@ -82,7 +82,7 @@ pip install fonttools brotli          # 強烈建議：沒裝的話字體整包�
 python3 build.py 你的配方.json 禮物盒.html
 ```
 
-只需要 Python 3，不需要網路。配方寫錯時 `build.py` 會指出哪裡（JSON 語法錯在第幾行、物件名字不存在、SVG 壞掉、tag 和 tags 寫反、悄悄話太長、東西太多）。
+只需要 Python 3，不需要網路。配方寫錯時 `build.py` 會指出哪裡（JSON 語法錯在第幾行、物件名字不存在、SVG 壞掉、悄悄話太長、東西太多）。
 
 **做完先看一眼。** 加上 `--sheet`，build 完會把每一樣拿起來，拍正面和側面，拼成一張聯絡表（`禮物盒_sheet.png`）：最上面是打開的整盒和攤開的信，下面每一樣拍正面、側面、背面、俯視：
 

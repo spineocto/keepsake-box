@@ -29,11 +29,3 @@ function rectShape(w, h, r = .04){ const s = new THREE.Shape(), x = -w/2, y = -h
 function ticketShape(w, h, r){ const s = new THREE.Shape(), x = w/2, y = h/2; s.moveTo(-x, -y); s.lineTo(x, -y); s.lineTo(x, -r); s.absarc(x, 0, r, -Math.PI/2, Math.PI/2, true); s.lineTo(x, y); s.lineTo(-x, y); s.lineTo(-x, r); s.absarc(-x, 0, r, Math.PI/2, -Math.PI/2, true); s.lineTo(-x, -y); return s; }
 function tagShape(w, h){ const s = new THREE.Shape(), x = w/2, y = h/2, c = h*.32; s.moveTo(-x + c, -y); s.lineTo(x, -y); s.lineTo(x, y); s.lineTo(-x + c, y); s.lineTo(-x, y - c); s.lineTo(-x, -y + c); s.lineTo(-x + c, -y);
   const hole = new THREE.Path(); hole.absarc(-x + c*.75, 0, h*.08, 0, Math.PI*2, true); s.holes.push(hole); return s; }
-// 吊牌：正面標題，背面悄悄話
-function hangTag(title, note, seed){
-  const w = 1.5, h = .62, cw = 1024, ch = Math.round(cw*h/w);
-  const front = canvasTex(cw, ch, g => { paperFill(g, cw, ch, '#f7efdf', seed); g.fillStyle = PAL.ink; g.textAlign = 'center'; g.textBaseline = 'middle'; let fs = 110; g.font = `${fs}px ${FONT_HAND}`; while (g.measureText(title).width > cw*.7 && fs > 40){ fs -= 6; g.font = `${fs}px ${FONT_HAND}`; } g.fillText(title || '', cw*.56, ch/2);
-    g.strokeStyle = PAL.ink; g.globalAlpha = .5; g.lineWidth = 4; g.beginPath(); g.arc(cw*.12, ch/2, ch*.1, 0, 7); g.stroke(); });
-  const back = noteTex(note, {w:cw, h:ch, size:72, seed:seed + 1, paper:'#f7efdf'});
-  return paperPiece(tagShape(w, h), w, h, front, back, {thick:.02, bend:.04, wave:.02});
-}

@@ -1,7 +1,6 @@
 {
   "to": "你",
   "from": "我",
-  "tags": false,
   "box": {"fit": 0.8},
   "title": "空白的殼小樣",
   "colors": {"lining": "#b9c4b0", "bed": "#ddd0bc"},

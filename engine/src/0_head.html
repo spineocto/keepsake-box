@@ -28,7 +28,6 @@ html,body{height:100%;overflow:hidden;background:#d9cab6;touch-action:none;font-
 #sheet .fd.open{transform:perspective(1600px) rotateX(0)}
 #sheet .fd .crease{position:absolute;left:0;right:0;height:14px;margin-top:-7px;background:linear-gradient(transparent,rgba(90,60,30,.14),transparent);transition:opacity 1.4s .9s}
 #sheet .fd.open .crease{opacity:0}
-#tagbtn{position:fixed;top:calc(env(safe-area-inset-top) + 14px);right:16px;z-index:7;border:0;background:rgba(251,245,235,.7);color:#4a3a2c;font:14px "Hand","Iansui",serif;letter-spacing:.12em;padding:7px 14px;border-radius:999px;cursor:pointer;backdrop-filter:blur(4px);box-shadow:0 1px 6px rgba(60,40,20,.12)}
 #veil{position:fixed;inset:0;background:rgba(46,32,22,.45);opacity:0;pointer-events:none;transition:opacity .45s;z-index:30}
 #veil.on{opacity:1;pointer-events:auto}
 #sheet{position:fixed;z-index:33;left:50%;top:50%;width:min(94vw,620px);max-height:90vh;transform:translate(-50%,-44%) rotate(-1.5deg);opacity:0;pointer-events:none;transition:transform .9s cubic-bezier(.2,.7,.2,1),opacity .6s;overflow:auto;scrollbar-width:none;background:var(--paper);box-shadow:3px 18px 40px -10px rgba(40,25,10,.55);user-select:text;-webkit-user-select:text}
@@ -56,7 +55,7 @@ html,body{height:100%;overflow:hidden;background:#d9cab6;touch-action:none;font-
 #sheet.hm .sign{display:flex;justify-content:flex-end;align-items:center;gap:10px}
 #sheet.hm .sign svg{width:64px;height:44px;flex:none}
 </style></head><body>
-<div id="gl"></div><div id="hint"></div><div id="veil"></div><div id="sheet"></div><div id="whisper"></div><button id="tagbtn"></button>
+<div id="gl"></div><div id="hint"></div><div id="veil"></div><div id="sheet"></div><div id="whisper"></div>
 <script type="application/json" id="recipe">/*RECIPE*/{}/*END*/</script>
 <script>/*THREE*/</script>
 <script type="module">
