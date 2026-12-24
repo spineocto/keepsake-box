@@ -37,9 +37,9 @@
 | 點一朵火 | `flame` 零件放在燭芯的位置（蠟燭、燈籠、生日蛋糕），拿起來點一下才點燃 | `RECIPE.md` 的 flame |
 | 寫字、刻字 | `pattern` 寫 `text` 把字做進材質（杯身、木牌正面）；`engrave` 刻在杯底、背面、蓋子上 | `RECIPE.md` 的 pattern、engrave |
 | 剪影壓出厚度 | `extrude`，可以挖洞（鑰匙、餅乾、木牌、徽章、書籤） | `examples/blocks.json` |
-| 幾顆膠囊彎成一條 | 同一種形狀換位置、角度排一串（可頌、毛毛蟲、手環）；會彎的長條（尾巴、腳、脖子、莖、把手）一節比一節細、一節比一節多轉一點，再 `fuse` 揉成一條 | `examples/blocks.json`、`RECIPE.md` 的「幾招做法」 |
+| 彎的長條用 tube | 尾巴、腳、脖子、莖、把手、藤蔓：`tube` 給幾個沿路的點，長出一根從粗收到細的平滑管子；一節一節的東西（毛毛蟲、手環）才用膠囊排一串 | `RECIPE.md` 的「幾招做法」 |
 | 側面朝前 | 整樣東西寫 `face`，拿起來第一眼看到的那一面轉過來（側面才好看的魚、車、長條的動物） | `RECIPE.md` 的 items |
-| 排一圈 | `radial`（觸手、花瓣、星芒、輪子） | `RECIPE.md` 的 radial |
+| 排一圈 | `radial`（花瓣、星芒、輪子、椅腳） | `RECIPE.md` 的 radial |
 | 捏在一起 | 整樣東西寫 `"fuse": true`，同材質同顏色的積木融成一整塊皮，接縫長出圓滑的過渡；另寫顏色、材質、花紋或 `nofuse` 的零件留在外面 | `RECIPE.md` 的 fuse |
 | 貼在表面上 | `on` 加 `mirror`（眼睛、鼻子、扣子、帽子、葉子） | `examples/blocks.json` 的雪人 |
 | 扁片加別針 | 扁的東西寫 `"pin": true` 就成了胸針、徽章 | `examples/pins.json` |
