@@ -280,7 +280,7 @@
     for (let i = 0; i <= N; i++){ const t = i/N; curve.getPointAt(t, P); let rr = r0 + (r1 - r0)*t;
       if (t < C0) rr *= Math.sqrt(Math.max(0, 1 - ((C0 - t)/C0)**2)); if (t > 1 - C1) rr *= Math.sqrt(Math.max(0, 1 - ((t - 1 + C1)/C1)**2));
       for (let j = 0; j <= R; j++){ const a = j/R*Math.PI*2, c = Math.cos(a), sn = Math.sin(a); pos.push(P.x + rr*(c*F.normals[i].x + sn*F.binormals[i].x), P.y + rr*(c*F.normals[i].y + sn*F.binormals[i].y), P.z + rr*(c*F.normals[i].z + sn*F.binormals[i].z)); uv.push(j/R, t); } }
-    for (let i = 0; i < N; i++) for (let j = 0; j < R; j++){ const a = i*(R + 1) + j, b = a + R + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    for (let i = 0; i < N; i++) for (let j = 0; j < R; j++){ const a = i*(R + 1) + j, b = a + R + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g; }
   function partGeo(p){ const s = p.size || [.5, .5, .5], hi = p._hi ? 2.5 : 1; let g;
     switch (p.shape){
