@@ -1,0 +1,50 @@
+{
+ "to": "你",
+ "from": "我",
+ "tags": false,
+ "box": {
+  "fit": 0.8
+ },
+ "title": "繪本小樣",
+ "letter": false,
+ "colors": {
+  "lining": "#c9bfae",
+  "bed": "#ddd0bc"
+ },
+ "items": [
+  {
+   "thing": "book",
+   "title": "一本小書",
+   "cover": {
+    "title": "這裡寫書名",
+    "color": "#7b8f86",
+    "material": "cloth"
+   },
+   "paper": {
+    "color": "#f9f4ea",
+    "kind": "handmade"
+   },
+   "pages": [
+    {
+     "text": "第一頁可以只有字，\n像一本書的扉頁。"
+    },
+    {
+     "image": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 450'><rect x='20' y='20' width='560' height='410' rx='18' fill='none' stroke='#8a7d6b' stroke-width='4' stroke-dasharray='16 12'/><text x='300' y='232' font-size='40' fill='#8a7d6b' text-anchor='middle' font-family='serif'>這一頁畫你的圖</text></svg>",
+     "text": "圖下面寫一兩行字"
+    },
+    {
+     "image": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 450'><rect x='20' y='20' width='560' height='410' rx='18' fill='none' stroke='#8a7d6b' stroke-width='4' stroke-dasharray='16 12'/><text x='300' y='232' font-size='40' fill='#8a7d6b' text-anchor='middle' font-family='serif'>照片也可以</text></svg>"
+    },
+    {
+     "image": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 450'><rect x='20' y='20' width='560' height='410' rx='18' fill='none' stroke='#8a7d6b' stroke-width='4' stroke-dasharray='16 12'/><text x='300' y='232' font-size='40' fill='#8a7d6b' text-anchor='middle' font-family='serif'>一頁一張圖</text></svg>",
+     "text": "翻到哪裡，故事就走到哪裡"
+    },
+    {
+     "text": "最後一頁"
+    },
+    {}
+   ],
+   "note": "書的悄悄話跟別的東西一樣，翻到背面看"
+  }
+ ]
+}
