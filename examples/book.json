@@ -1,10 +1,6 @@
 {
  "to": "你",
  "from": "我",
- "tags": false,
- "box": {
-  "fit": 0.8
- },
  "title": "繪本小樣",
  "letter": false,
  "colors": {
@@ -14,7 +10,7 @@
  "items": [
   {
    "thing": "book",
-   "title": "一本小書",
+   "title": "布面的書",
    "cover": {
     "title": "這裡寫書名",
     "color": "#7b8f86",
@@ -26,25 +22,54 @@
    },
    "pages": [
     {
-     "text": "第一頁可以只有字，\n像一本書的扉頁。"
+     "text": "一本小書\n（這裡寫給誰）"
     },
     {
-     "image": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 450'><rect x='20' y='20' width='560' height='410' rx='18' fill='none' stroke='#8a7d6b' stroke-width='4' stroke-dasharray='16 12'/><text x='300' y='232' font-size='40' fill='#8a7d6b' text-anchor='middle' font-family='serif'>這一頁畫你的圖</text></svg>",
-     "text": "圖下面寫一兩行字"
+     "image": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 450'><path d='M362.9 216.0 L360.6 227.2 L355.1 240.7 L350.1 252.2 L341.1 261.9 L330.3 269.6 L319.8 273.7 L306.6 277.2 L292.6 276.8 L281.8 273.3 L269.9 269.3 L259.5 260.6 L248.6 252.3 L244.3 240.1 L238.1 227.0 L238.4 214.4 L240.7 202.4 L242.5 190.2 L249.4 179.9 L259.7 169.0 L269.4 161.9 L281.8 157.5 L292.1 152.9 L306.8 152.8 L319.4 154.8 L332.1 161.4 L340.3 169.4 L349.6 177.6 L356.6 188.7 L359.8 203.2 L362.6 213.5 L361.5 226.4' fill='none' stroke='#5b4a5e' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M389.5 216.2 L435.4 214.4' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M377.6 259.7 L415.8 284.0' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M343.7 292.7 L368.2 331.6' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M301.4 304.2 L301.4 351.2' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M255.5 294.1 L232.3 332.9' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M222.9 260.0 L183.0 283.1' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M209.7 213.8 L165.7 214.3' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M222.0 170.9 L182.1 146.1' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M253.9 137.3 L232.1 97.4' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M299.9 126.3 L299.3 79.7' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M346.1 137.4 L366.8 98.0' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M377.9 168.9 L416.5 146.9' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+     "text": "第一頁畫什麼都可以"
     },
     {
-     "image": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 450'><rect x='20' y='20' width='560' height='410' rx='18' fill='none' stroke='#8a7d6b' stroke-width='4' stroke-dasharray='16 12'/><text x='300' y='232' font-size='40' fill='#8a7d6b' text-anchor='middle' font-family='serif'>照片也可以</text></svg>"
+     "image": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 450'><path d='M160.9 329.5 L160.5 181.4 L301.3 69.6 L440.3 179.5 L439.7 330.0 L160.9 331.3' fill='none' stroke='#5b4a5e' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M269.4 328.5 L269.8 238.7 L328.6 240.8 L328.8 330.7' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M369.6 131.3 L371.1 68.7 L404.1 71.3 L405.3 154.8' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M388.8 50.9 L401.0 46.9 L406.8 43.6 L405.4 41.4 L399.5 36.9 L392.8 33.8 L390.9 32.4 L400.1 30.2 L414.0 26.6 L425.0 24.0 L430.6 20.4 L430.4 18.2 L422.7 13.9' fill='none' stroke='#5b4a5e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/><path d='M400.4 10.9 L403.5 8.3 L402.4 3.8 L394.3 0.8 L387.1 -1.4 L388.3 -4.1 L400.9 -8.6 L414.7 -12.2 L425.7 -14.7 L429.6 -17.2 L425.0 -21.4 L414.6 -22.1 L411.5 -25.9' fill='none' stroke='#5b4a5e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/><path d='M399.3 -31.0 L395.3 -34.3 L389.3 -35.2 L385.0 -38.4 L387.2 -43.3 L399.8 -46.2 L413.1 -48.1 L422.5 -52.3 L422.7 -53.9 L416.7 -56.9 L409.3 -60.7 L406.2 -62.8 L412.1 -66.8' fill='none' stroke='#5b4a5e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+     "text": "一頁一張圖"
     },
     {
-     "image": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 450'><rect x='20' y='20' width='560' height='410' rx='18' fill='none' stroke='#8a7d6b' stroke-width='4' stroke-dasharray='16 12'/><text x='300' y='232' font-size='40' fill='#8a7d6b' text-anchor='middle' font-family='serif'>一頁一張圖</text></svg>",
-     "text": "翻到哪裡，故事就走到哪裡"
+     "image": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 450'><circle cx='155' cy='250' r='8.5' fill='#4b3c4e'/><circle cx='258' cy='94' r='4.9' fill='#4b3c4e'/><circle cx='165' cy='253' r='7.7' fill='#4b3c4e'/><circle cx='336' cy='103' r='5.0' fill='#4b3c4e'/><circle cx='238' cy='202' r='5.4' fill='#4b3c4e'/><circle cx='559' cy='245' r='7.0' fill='#4b3c4e'/><circle cx='413' cy='282' r='7.8' fill='#4b3c4e'/><circle cx='234' cy='290' r='8.8' fill='#4b3c4e'/><circle cx='125' cy='274' r='5.3' fill='#4b3c4e'/><circle cx='72' cy='46' r='7.6' fill='#4b3c4e'/><circle cx='100' cy='307' r='3.6' fill='#4b3c4e'/><circle cx='231' cy='43' r='6.3' fill='#4b3c4e'/><circle cx='449' cy='118' r='6.4' fill='#4b3c4e'/><circle cx='520' cy='144' r='5.8' fill='#4b3c4e'/><circle cx='417' cy='367' r='4.0' fill='#4b3c4e'/><circle cx='384' cy='77' r='3.7' fill='#4b3c4e'/><circle cx='551' cy='50' r='8.5' fill='#4b3c4e'/><circle cx='430' cy='294' r='7.4' fill='#4b3c4e'/><circle cx='379' cy='142' r='5.7' fill='#4b3c4e'/><circle cx='145' cy='365' r='7.7' fill='#4b3c4e'/><circle cx='450' cy='113' r='6.6' fill='#4b3c4e'/><circle cx='173' cy='338' r='7.5' fill='#4b3c4e'/><circle cx='557' cy='306' r='7.1' fill='#4b3c4e'/><circle cx='444' cy='67' r='6.6' fill='#4b3c4e'/><circle cx='57' cy='173' r='3.7' fill='#4b3c4e'/><circle cx='533' cy='41' r='8.5' fill='#4b3c4e'/><circle cx='533' cy='200' r='8.0' fill='#4b3c4e'/><circle cx='67' cy='84' r='3.1' fill='#4b3c4e'/><circle cx='75' cy='31' r='8.0' fill='#4b3c4e'/><circle cx='86' cy='260' r='4.6' fill='#4b3c4e'/><circle cx='109' cy='193' r='4.1' fill='#4b3c4e'/><circle cx='548' cy='180' r='6.6' fill='#4b3c4e'/><circle cx='333' cy='274' r='5.9' fill='#4b3c4e'/><circle cx='180' cy='83' r='8.3' fill='#4b3c4e'/><circle cx='140' cy='205' r='7.9' fill='#4b3c4e'/><circle cx='340' cy='400' r='7.9' fill='#4b3c4e'/><circle cx='307' cy='77' r='6.6' fill='#4b3c4e'/><circle cx='286' cy='366' r='6.2' fill='#4b3c4e'/><circle cx='401' cy='347' r='5.8' fill='#4b3c4e'/><circle cx='478' cy='381' r='3.9' fill='#4b3c4e'/><circle cx='518' cy='369' r='8.1' fill='#4b3c4e'/><circle cx='216' cy='128' r='3.8' fill='#4b3c4e'/><circle cx='233' cy='363' r='5.2' fill='#4b3c4e'/><circle cx='43' cy='149' r='3.5' fill='#4b3c4e'/><circle cx='364' cy='330' r='8.6' fill='#4b3c4e'/><circle cx='86' cy='178' r='3.8' fill='#4b3c4e'/><circle cx='513' cy='356' r='6.1' fill='#4b3c4e'/><circle cx='536' cy='233' r='7.7' fill='#4b3c4e'/><circle cx='294' cy='172' r='9.0' fill='#4b3c4e'/><circle cx='478' cy='261' r='8.2' fill='#4b3c4e'/><circle cx='378' cy='341' r='3.4' fill='#4b3c4e'/><circle cx='108' cy='73' r='6.6' fill='#4b3c4e'/><circle cx='414' cy='90' r='6.0' fill='#4b3c4e'/><circle cx='99' cy='298' r='7.7' fill='#4b3c4e'/><circle cx='85' cy='412' r='7.0' fill='#4b3c4e'/><circle cx='105' cy='167' r='3.9' fill='#4b3c4e'/><circle cx='419' cy='388' r='4.1' fill='#4b3c4e'/><circle cx='136' cy='275' r='8.2' fill='#4b3c4e'/><circle cx='424' cy='209' r='3.7' fill='#4b3c4e'/><circle cx='359' cy='208' r='7.8' fill='#4b3c4e'/></svg>",
+     "text": "配一兩行字"
     },
     {
-     "text": "最後一頁"
+     "image": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 450'><path d='M238.2 170.7 L238.0 181.9 L233.7 191.6 L224.4 203.0 L215.9 211.0 L206.9 213.6 L195.1 218.3 L183.9 218.0 L171.8 215.9 L162.4 210.5 L153.0 202.3 L147.4 192.0 L142.0 181.6 L143.0 168.8 L143.2 157.0 L149.0 149.1 L154.6 138.1 L161.4 129.4 L173.6 126.0 L185.7 123.4 L195.6 121.6 L207.1 124.7 L217.4 131.6 L225.8 139.6 L233.2 146.3 L237.3 159.0 L238.4 168.5 L237.7 181.5' fill='none' stroke='#5b4a5e' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M190.1 217.0 L188.6 328.5' fill='none' stroke='#5b4a5e' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M139.1 269.4 L239.0 268.7' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M190.7 330.6 L155.1 409.2' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M190.7 330.3 L224.8 411.1' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M457.6 169.1 L455.7 182.8 L451.7 192.0 L446.1 201.4 L437.7 208.3 L426.8 215.1 L416.1 218.0 L403.5 218.1 L394.4 214.8 L383.2 210.5 L373.3 201.1 L368.9 191.7 L363.2 181.1 L363.5 170.1 L364.6 157.5 L366.8 148.1 L373.5 138.7 L382.8 129.2 L391.8 124.9 L404.3 121.4 L415.1 120.9 L426.3 124.5 L436.9 130.8 L447.0 138.8 L453.2 147.0 L456.6 159.2 L459.2 169.2 L455.2 180.1' fill='none' stroke='#5b4a5e' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M410.0 219.1 L409.0 330.9' fill='none' stroke='#5b4a5e' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M360.4 271.1 L461.2 268.8' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M410.9 328.9 L372.9 409.7' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M410.0 328.7 L445.3 409.0' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M238.9 268.8 L358.6 269.2' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+     "text": "翻到最後"
+    },
+    {
+     "text": "完"
+    }
+   ]
+  },
+  {
+   "thing": "book",
+   "title": "羊毛氈封面的書",
+   "cover": {
+    "title": "書名",
+    "color": "#c98f8f",
+    "material": "felt"
+   },
+   "paper": "#f6efe2",
+   "size": [
+    1.8,
+    2.3
+   ],
+   "pages": [
+    {
+     "text": "封面可以穿任何一件衣服"
+    },
+    {
+     "image": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 450'><path d='M362.9 216.0 L360.6 227.2 L355.1 240.7 L350.1 252.2 L341.1 261.9 L330.3 269.6 L319.8 273.7 L306.6 277.2 L292.6 276.8 L281.8 273.3 L269.9 269.3 L259.5 260.6 L248.6 252.3 L244.3 240.1 L238.1 227.0 L238.4 214.4 L240.7 202.4 L242.5 190.2 L249.4 179.9 L259.7 169.0 L269.4 161.9 L281.8 157.5 L292.1 152.9 L306.8 152.8 L319.4 154.8 L332.1 161.4 L340.3 169.4 L349.6 177.6 L356.6 188.7 L359.8 203.2 L362.6 213.5 L361.5 226.4' fill='none' stroke='#5b4a5e' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M389.5 216.2 L435.4 214.4' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M377.6 259.7 L415.8 284.0' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M343.7 292.7 L368.2 331.6' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M301.4 304.2 L301.4 351.2' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M255.5 294.1 L232.3 332.9' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M222.9 260.0 L183.0 283.1' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M209.7 213.8 L165.7 214.3' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M222.0 170.9 L182.1 146.1' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M253.9 137.3 L232.1 97.4' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M299.9 126.3 L299.3 79.7' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M346.1 137.4 L366.8 98.0' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M377.9 168.9 L416.5 146.9' fill='none' stroke='#5b4a5e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>"
+    },
+    {
+     "text": "羊毛氈、皮革、針織、木頭……"
     },
     {}
-   ],
-   "note": "書的悄悄話跟別的東西一樣，翻到背面看"
+   ]
   }
  ]
 }

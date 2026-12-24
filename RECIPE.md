@@ -131,8 +131,8 @@
  ]}
 ```
 
-- `pages`：一頁一個，照順序。`image` 一張圖（照片路徑、網址、data:，或直接一段 `<svg …>…</svg>`），`text` 一兩行字，兩個都寫就圖在上、字在下，只寫字就放在頁面中間。每頁還可以寫 `size` 字多大（預設 46）、`ink` 字的顏色。一張紙有正反兩面，所以兩頁是一張；單數頁數最後會補一頁空白。
-- `cover`：`title` 書名、`color` 封面顏色、`material` 封面的料子（`cloth` 布面、`kraft` 牛皮紙、`leather` 皮、`paper` 紙）、`image` 封面上的圖、`label: false` 不要書名籤（字直接印在封面上）、`labelColor`、`ink`。
+- `pages`：一頁一個，照順序。`image` 一張圖（你自己畫的圖：直接一段 `<svg …>…</svg>`，或畫圖工具存的檔；照片：路徑、網址、data:），`text` 一兩行字，兩個都寫就圖在上、字在下，只寫字就放在頁面中間。每頁還可以寫 `size` 字多大（預設 46）、`ink` 字的顏色。一張紙有正反兩面，所以兩頁是一張；單數頁數最後會補一頁空白。
+- `cover`：`title` 書名、`color` 封面顏色、`material` 封面的料子：書自己的 `cloth` 布面、`kraft` 牛皮紙、`paper` 紙，也可以穿積木的任何一件衣服（`felt`、`leather`、`knit`、`suede`、`wood`、`carved`……，見「材質」），`gloss`、`glow`、`fuzz` 旋鈕也能寫在 `cover` 裡、`image` 封面上的圖、`label: false` 不要書名籤（字直接印在封面上）、`labelColor`、`ink`。
 - `paper`：一個顏色，或 `{color, kind}`，`kind` 是 `handmade` 手抄紙（有纖維）或 `plain` 平紙。
 - `endpaper` 蝴蝶頁（封面裡那一面）的顏色，`size: [頁寬, 頁高]`（預設 `[2.2, 2.9]`），`numbers: false` 不要頁碼。
 - `--sheet` 會把書一頁一頁翻開，每一個攤開的跨頁拍一張，畫的圖和字放得對不對，在聯絡表上就看得到。
