@@ -35,12 +35,14 @@ THINGS.ticket = (it) => {
   const layout = (g, mode) => { // mode 'ink' 畫在票面上；'press' 畫成壓痕的高度圖
     g.strokeStyle = g.fillStyle = mode === 'press' ? '#000' : ink; g.globalAlpha = mode === 'press' ? .55 : .88;
     g.lineWidth = 4; g.strokeRect(70, 60, stubX - 110, CH - 120); g.lineWidth = 1.6; g.strokeRect(84, 74, stubX - 138, CH - 148);
-    g.textAlign = 'center'; g.textBaseline = 'middle'; const cx = (70 + stubX - 40)/2;
-    g.font = `150px ${FONT_LAT}`; g.fillText(it.label || 'Admit One', cx, CH*.38);
-    g.font = `62px ${FONT_HAND}`; g.fillText(it.title || '', cx, CH*.66);
-    if (it.serial){ g.font = `30px ${FONT_LAT}`; g.globalAlpha *= .7; g.fillText(it.serial, cx, CH*.84); g.globalAlpha /= .7; }
+    // 字放在框裡、左邊那個小孔圖示的右邊；太長就縮小，不會跑出框、被兩側的缺口吃掉
+    g.textAlign = 'center'; g.textBaseline = 'middle'; const L = 230, Rr = stubX - 70, cx = (L + Rr)/2, maxW = Rr - L;
+    const fit = (txt, px, min, font) => { let f = px; g.font = `${f}px ${font}`; while (g.measureText(txt).width > maxW && f > min){ f -= 2; g.font = `${f}px ${font}`; } return f; };
+    const lab = it.label || 'Admit One'; fit(lab, 150, 40, FONT_LAT); g.fillText(lab, cx, CH*.38);
+    const tt = it.title || ''; if (fit(tt, 62, 40, FONT_HAND) <= 40 && g.measureText(tt).width > maxW){ const ls = wrapLines(g, tt, maxW).slice(0, 2); ls.forEach((l, i) => g.fillText(l, cx, CH*(.63 + i*.085))); } else g.fillText(tt, cx, CH*.66);
+    if (it.serial){ fit(it.serial, 30, 18, FONT_LAT); g.globalAlpha *= .7; g.fillText(it.serial, cx, CH*.84); g.globalAlpha /= .7; }
     g.save(); g.translate(150, CH*.5); g.lineWidth = 3; g.strokeRect(-40, -70, 80, 140); for (let i = 0; i < 6; i++){ g.fillRect(-34, -62 + i*24, 9, 12); g.fillRect(25, -62 + i*24, 9, 12); } g.restore();
-    if (it.date){ g.save(); g.translate((stubX + CW)/2, CH/2); g.rotate(-Math.PI/2); g.font = `58px ${FONT_LAT}`; g.fillText(it.date, 0, 0); g.restore(); }
+    if (it.date){ g.save(); g.translate((stubX + CW)/2, CH/2); g.rotate(-Math.PI/2); let f = 58; g.font = `${f}px ${FONT_LAT}`; while (g.measureText(it.date).width > CH*.78 && f > 24){ f -= 2; g.font = `${f}px ${FONT_LAT}`; } g.fillText(it.date, 0, 0); g.restore(); }
     g.globalAlpha = 1; };
   const front = canvasTex(CW, CH, g => { paperFill(g, CW, CH, base, 11); layout(g, 'ink');
     // 活版的墨：邊緣吃進紙一點、中間有細細的露白
@@ -49,7 +51,7 @@ THINGS.ticket = (it) => {
     g.fillStyle = 'rgba(120,90,50,.12)'; for (let y = 34; y < CH - 30; y += 30){ g.beginPath(); g.arc(stubX + 1.5, y + 2, 9, 0, 7); g.fill(); } });
   const press = canvasTex(CW, CH, g => { g.fillStyle = '#fff'; g.fillRect(0, 0, CW, CH); const r = rnd(13); for (let i = 0; i < 26000; i++){ const v = 200 + r()*55|0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(r()*CW, r()*CH, 2, 1); }
     g.filter = 'blur(2px)'; layout(g, 'press'); g.filter = 'none'; }, null, true);
-  const back = noteTex(it.note, {w:CW, h:CH, size:58, seed:12, paper:mixHex(base, '#ffffff', .25), sign:R.seal ? '— ' + R.seal : ''});
+  const back = noteTex(it.note, {w:CW, h:CH, size:58, seed:12, box:[.33, .14, .9, .86], paper:mixHex(base, '#ffffff', .25), sign:R.seal ? '— ' + R.seal : ''});
   const shape = ticketShape(TW, TH, .26), px = stubX/CW*TW - TW/2;
   for (let y = TH/2 - 34/CH*TH; y > -TH/2 + 30/CH*TH; y -= 30/CH*TH){ const hp = new THREE.Path(); hp.absarc(px, y, .022, 0, Math.PI*2, true); shape.holes.push(hp); }
   const p = paperPiece(shape, TW, TH, front, back, {thick:.05, bend:.22, wave:.04, edge:'#e9d6ae', bumpMap:press, bumpScale:2.2});
