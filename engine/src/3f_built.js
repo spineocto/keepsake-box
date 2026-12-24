@@ -273,12 +273,22 @@
       s.onBeforeRender = (rd, sc, camera) => { s.parent.updateWorldMatrix(true, false); const pq = new THREE.Quaternion(); s.parent.getWorldQuaternion(pq); const cq = new THREE.Quaternion(); camera.getWorldQuaternion(cq); s.quaternion.copy(pq.invert().multiply(cq)); s.updateMatrixWorld(); };
       lm.parent.add(s); STEAM.push(u); } }
   window.__steamTick = dt => { STEAM.forEach(u => { u.uT.value += Math.min(dt, .05); }); return false; };
+  // 一條會彎的管子：沿著 points 長出平滑的管子，size [起點半徑, 終點半徑]，兩頭收圓（尾巴、腳、把手、莖、觸角）
+  function tubeGeo(p, hi = 1){ const pts = (p.points || [[0, 0, 0], [0, .5, 0]]).map(q => new THREE.Vector3(...q)), s = [].concat(p.size || .08), r0 = s[0], r1 = s[1] ?? r0*.5;
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), L = curve.getLength(), N = Math.max(24, Math.round(L*60*hi)), R = Math.round(24*hi), F = curve.computeFrenetFrames(N, false);
+    const pos = [], uv = [], idx = [], P = new THREE.Vector3(), C0 = Math.min(.45, r0/L), C1 = Math.min(.45, r1/L);
+    for (let i = 0; i <= N; i++){ const t = i/N; curve.getPointAt(t, P); let rr = r0 + (r1 - r0)*t;
+      if (t < C0) rr *= Math.sqrt(Math.max(0, 1 - ((C0 - t)/C0)**2)); if (t > 1 - C1) rr *= Math.sqrt(Math.max(0, 1 - ((t - 1 + C1)/C1)**2));
+      for (let j = 0; j <= R; j++){ const a = j/R*Math.PI*2, c = Math.cos(a), sn = Math.sin(a); pos.push(P.x + rr*(c*F.normals[i].x + sn*F.binormals[i].x), P.y + rr*(c*F.normals[i].y + sn*F.binormals[i].y), P.z + rr*(c*F.normals[i].z + sn*F.binormals[i].z)); uv.push(j/R, t); } }
+    for (let i = 0; i < N; i++) for (let j = 0; j < R; j++){ const a = i*(R + 1) + j, b = a + R + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g; }
   function partGeo(p){ const s = p.size || [.5, .5, .5], hi = p._hi ? 2.5 : 1; let g;
     switch (p.shape){
       case 'capsule': g = new THREE.CapsuleGeometry(s[0], s[1] ?? s[0], Math.round(10*hi), Math.round(28*hi)); break;
       case 'cylinder': g = new THREE.CylinderGeometry(s[0], s[2] ?? s[0], s[1] ?? s[0]*2, 40, 6); break;
       case 'cone': g = new THREE.ConeGeometry(s[0], s[1] ?? s[0]*2, 40, 6); break;
       case 'torus': g = new THREE.TorusGeometry(s[0], s[1] ?? s[0]*.3, 20, 48, p.arc ? D(p.arc) : Math.PI*2); break;
+      case 'tube': g = tubeGeo(p, hi); break;
       case 'box': g = new THREE.BoxGeometry(s[0], s[1] ?? s[0], s[2] ?? s[0], Math.round(8*hi*hi), Math.round(8*hi*hi), Math.round(8*hi*hi)); break;
       case 'lathe': g = new THREE.LatheGeometry(latheProf(p).map(([r, y]) => V2(r, y)), Math.round(64*hi)); break;
       case 'extrude': { const sh = shapeOf(p), d = p.depth || .15; g = new THREE.ExtrudeGeometry(sh, {depth:d, bevelEnabled:true, bevelThickness:d*.35, bevelSize:Math.min(d*.3, .05), bevelSegments:4, curveSegments:32}); g.translate(0, 0, -d/2); break; }

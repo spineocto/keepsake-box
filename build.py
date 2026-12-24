@@ -143,7 +143,7 @@ for i, it in enumerate(r.get('items', [])):
       m = x.get('material')
       if m and m not in mats | wears: warn(f'{nm} 的配件材質「{m}」不存在，會變成黏土。配件可以穿動物身上的料子，也可以穿 built 的任何一件衣服：{", ".join(sorted(mats | wears))}')
   if k == 'built':
-    shapes = {'sphere', 'box', 'capsule', 'cylinder', 'cone', 'torus', 'lathe', 'extrude', 'flame'}
+    shapes = {'sphere', 'box', 'capsule', 'cylinder', 'cone', 'torus', 'lathe', 'extrude', 'flame', 'tube'}
     ps = it.get('parts') or []
     if not ps: warn(f'{nm} 沒有 parts，會是空的')
     for j, p in enumerate(ps):
