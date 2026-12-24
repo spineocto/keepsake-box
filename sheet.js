@@ -24,7 +24,7 @@ const [html, out] = [path.resolve(process.argv[2] || ''), process.argv[3] || 'sh
   const names = await p.evaluate('__box.items()'); const cells = [];
   for (let i = 0; i < names.length; i++) {
     await p.evaluate(`__box.pick(${i})`); await p.waitForTimeout(3000); const two = [];
-    for (const [a, c] of [[0, .15], [Math.PI/2, .1]]) {
+    for (const [a, c] of [[0, .15], [Math.PI/2, .1], [Math.PI, .15], [0, 1.35]]) {
       await p.evaluate(`__box.turn(${a},${c})`); await p.waitForTimeout(700);
       two.push((await p.screenshot({clip: {x: 90, y: 20, width: 720, height: 600}})).toString('base64'));
     }
@@ -38,9 +38,10 @@ const [html, out] = [path.resolve(process.argv[2] || ''), process.argv[3] || 'sh
     await p.waitForTimeout(1500);
     wide.push({name: '信', img: (await p.screenshot()).toString('base64')}); await p.evaluate('__box.lclose()'); } } catch (e) {}
   const s = await b.newPage({viewport: {width: 1200, height: 400}});
+  // 上面一排：打開的整盒、攤開的信；下面每一樣一排：正面、側面、背面、俯視
   await s.setContent(`<body style="margin:0;background:#eee6da;font:15px sans-serif;color:#3b2f2a"><div style="display:grid;grid-template-columns:repeat(2,572px);gap:12px;padding:12px">` +
-    wide.map(w => `<div><div style="padding:2px 4px">${w.name}</div><img width=572 src="data:image/png;base64,${w.img}"></div>`).join('') +
-    cells.map((c, i) => `<div><div style="padding:2px 4px">${i + 1}. ${c.name.replace(/</g, '&lt;')}</div><img width=286 src="data:image/png;base64,${c.two[0]}"><img width=286 src="data:image/png;base64,${c.two[1]}"></div>`).join('') + '</div></body>');
+    wide.map(w => `<div><div style="padding:2px 4px">${w.name}</div><img width=572 src="data:image/png;base64,${w.img}"></div>`).join('') + '</div>' +
+    cells.map((c, i) => `<div style="padding:0 12px 12px"><div style="padding:2px 4px">${i + 1}. ${c.name.replace(/</g, '&lt;')}　<span style="color:#8a7a6a;font-size:13px">正面 · 側面 · 背面 · 俯視</span></div>` + c.two.map(x => `<img width=286 style="margin-right:4px" src="data:image/png;base64,${x}">`).join('') + '</div>').join('') + '</body>');
   await s.screenshot({path: out, fullPage: true});
   if (errs.length) console.error('網頁錯誤：' + errs.join(' | '));
   await b.close();

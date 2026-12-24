@@ -20,7 +20,8 @@
 
 ```bash
 pip install fonttools brotli        # 強烈建議：沒裝的話字體整包塞進去，一個盒子會到 2.5 MB；裝了只留用到的字，小很多
-python3 build.py 你的配方.json 禮物盒.html --sheet   # --sheet：順手拍一張每樣正面、側面的聯絡表
+python3 build.py 你的配方.json 禮物盒.html --sheet   # --sheet：順手拍一張聯絡表（整盒、信、每樣四個角度）
+python3 build.py --doctor                           # 開工前檢查環境
 ```
 
 配方的所有欄位在 [`RECIPE.md`](RECIPE.md)。

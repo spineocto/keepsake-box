@@ -1,6 +1,6 @@
 """keepsake-box 3D：配方 JSON → 單一 HTML（離線可開）
-用法：python3 build.py recipe.json out.html [--sheet]
---sheet：做完再把每一樣拿起來拍正面、側面，拼成一張「聯絡表」圖（要 node + playwright），讓你自己看哪裡粗。
+用法：python3 build.py recipe.json out.html [--sheet] [--only 3]　｜　--validate 只檢查　｜　--doctor 檢查環境
+--sheet：做完再把每一樣拿起來拍正面、側面、背面、俯視，拼成一張「聯絡表」圖（要 node + playwright），讓你自己看哪裡粗。
 three.js 0.170（MIT，engine/vendor/）和字體（fonts/，OFL）會一起塞進檔案。"""
 import sys, json, os, importlib.util
 here = os.path.dirname(os.path.abspath(__file__))
@@ -14,9 +14,37 @@ three = '(()=>{' + three[:m.start()] + ';window.__THREE=Object.freeze({' + ','.j
 three = three.replace('</script', '<\\/script')
 WARNS = []
 def warn(m): WARNS.append(m); print('提醒：' + m, file=sys.stderr)
-SHEET = '--sheet' in sys.argv
-sys.argv = [a for a in sys.argv if a != '--sheet']
-if len(sys.argv) < 3: sys.exit('用法：python3 build.py 配方.json 輸出.html [--sheet]')
+SHEET = '--sheet' in sys.argv; VALIDATE = '--validate' in sys.argv; DOCTOR = '--doctor' in sys.argv; ONLY = None
+_a = []
+for i, a in enumerate(sys.argv):
+  if a == '--only' or a.startswith('--only='):
+    v = a.split('=', 1)[1] if '=' in a else (sys.argv[i + 1] if i + 1 < len(sys.argv) else '')
+    try: ONLY = int(v)
+    except ValueError: sys.exit('--only 後面要接第幾樣（從 1 數），例如 --only 3')
+    if '=' not in a: sys.argv[i + 1] = '--only-value'
+  elif a not in ('--sheet', '--validate', '--doctor', '--only-value'): _a.append(a)
+sys.argv = _a
+USAGE = '用法：python3 build.py 配方.json 輸出.html [--sheet] [--only 3]\n　　　python3 build.py 配方.json --validate（只檢查，不做盒子）\n　　　python3 build.py --doctor（開工前檢查環境）'
+if DOCTOR:
+  import shutil, subprocess, platform
+  ok = lambda b, m, fix='': print(('  ✓ ' if b else '  ✗ ') + m + ('' if b or not fix else '\n      → ' + fix))
+  print('檢查環境：')
+  ok(sys.version_info >= (3, 8), f'Python {platform.python_version()}（{sys.executable}）', '需要 Python 3.8 以上')
+  try: import fontTools, brotli; ok(True, '字型壓縮（fonttools、brotli）：有，盒子大約 1.2 MB')
+  except ImportError: ok(False, '字型壓縮（fonttools、brotli）：沒有，盒子會胖到 2.5 MB 以上（還是能用）', f'"{sys.executable}" -m pip install fonttools brotli')
+  print('下面是拍聯絡表（--sheet）才需要的：')
+  node = shutil.which('node'); ok(bool(node), 'node' + (f'：{node}' if node else ''), '裝 Node.js（https://nodejs.org）')
+  if node:
+    pw = subprocess.run(['node', '-e', "try{const{chromium}=require('playwright');console.log(chromium.executablePath())}catch(e){process.exit(2)}"], cwd=here, capture_output=True, text=True)
+    ok(pw.returncode == 0, 'playwright 套件', '在這個資料夾跑：npm i playwright')
+    cands = [os.environ.get('KEEPSAKE_CHROME'), '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge', r'C:\Program Files\Google\Chrome\Application\chrome.exe', r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/snap/bin/chromium']
+    sysb = next((c for c in cands if c and os.path.exists(c)), None)
+    own = pw.returncode == 0 and os.path.exists(pw.stdout.strip())
+    ok(bool(sysb or own), '瀏覽器：' + (f'電腦上的 {sysb}' if sysb else ('playwright 自己的 Chromium' if own else '找不到')), 'npx playwright install chromium（約 150 MB）；或設環境變數 KEEPSAKE_CHROME 指到你的 Chrome')
+  print('拍聯絡表有問題時，build 也會印出原因和該跑的指令。')
+  sys.exit(0)
+if len(sys.argv) < (2 if VALIDATE else 3): sys.exit(USAGE)
+if VALIDATE and len(sys.argv) < 3: sys.argv.append(os.devnull)
 def _lead0(t):
   # 寫成 .5 的數字（JSON 不收）自動補成 0.5；字串裡面（例如 SVG）不動
   out, ins, esc, last = [], False, False, ''
@@ -38,6 +66,11 @@ except json.JSONDecodeError as e:
   try: r = json.loads(_lead0(_src)); print('提醒：配方裡有寫成 .5 的數字，JSON 要寫 0.5；這次已經自動補上了。', file=sys.stderr)
   except json.JSONDecodeError: sys.exit(f'配方不是合法的 JSON：第 {e.lineno} 行第 {e.colno} 個字附近，{e.msg}')
 rdir = os.path.dirname(os.path.abspath(sys.argv[1]))
+if ONLY is not None:
+  _its = r.get('items', [])
+  if not 1 <= ONLY <= len(_its): sys.exit(f'--only {ONLY}：這盒只有 {len(_its)} 樣（從 1 數）')
+  r['items'] = [_its[ONLY - 1]]; r['letter'] = False
+  print(f'只做第 {ONLY} 樣（{_its[ONLY - 1].get("title") or _its[ONLY - 1].get("thing")}），信先拿掉；做完整盒時把 --only 拿掉', file=sys.stderr)
 # 照片可以直接寫檔案路徑（相對於配方所在的資料夾）：build 時讀進來變成 data:，成品還是一個離線檔
 import base64, mimetypes
 _IMGX = ('.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg', '.avif', '.bmp')
@@ -147,7 +180,7 @@ text = json.dumps(r, ensure_ascii=False) + '點一下緞帶拿一樣起來看看
 css = mb.font_css(text); css = css[0] if isinstance(css, tuple) else css
 html = html.replace('/*THREE*/', three, 1).replace('/*RECIPE*/{}/*END*/', '/*RECIPE*/' + json.dumps(r, ensure_ascii=False).replace('</', '<\\/') + '/*END*/', 1).replace('/*FONTS*/ /*ENDFONTS*/', '/*FONTS*/' + css + '/*ENDFONTS*/', 1)
 html = html.replace('<title>A gift</title>', '<title>' + (r.get('title') or 'A gift') + '</title>')
-open(sys.argv[2], 'w', encoding='utf-8').write(html); print(len(html)//1024, 'KB')
+if not VALIDATE: open(sys.argv[2], 'w', encoding='utf-8').write(html); print(len(html)//1024, 'KB')
 # 小帳：這盒有什麼。看不到圖的時候，至少對一次帳
 def _mats(it):
   ms = []
@@ -185,6 +218,7 @@ CHECK = """自己對照一遍（看不到圖的時候也照這個想）：
   - 接縫：該連成一塊的地方有沒有捏在一起（fuse）
   - 大形、次一級的形、小細節，三層各做到了沒有
   - 遠看認得出它是什麼嗎；換個材質、加一層細節，重建一次只要幾秒"""
+if VALIDATE: print('只檢查，沒有做盒子。' + ('沒有問題。' if not WARNS else '')); sys.exit(0)
 if SHEET:
   import subprocess, shutil
   out = os.path.splitext(sys.argv[2])[0] + '_sheet.png'
@@ -196,6 +230,6 @@ if SHEET:
       ok = res.returncode == 0
       if not ok: print('沒拍成聯絡表（原因在上面那幾行）。', file=sys.stderr)
     except subprocess.TimeoutExpired: print('沒拍成聯絡表：超時了。', file=sys.stderr)
-  if ok: print('聯絡表：' + out + '（每一樣左邊正面、右邊側面）')
+  if ok: print('聯絡表：' + out + '（最上面是整盒和信，下面每一樣：正面、側面、背面、俯視）')
   else: print('看不到圖的時候，就用下面這份清單和上面那張小帳自己對一遍。', file=sys.stderr)
   print(CHECK)

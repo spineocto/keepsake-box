@@ -84,10 +84,13 @@ python3 build.py 你的配方.json 禮物盒.html
 
 只需要 Python 3，不需要網路。配方寫錯時 `build.py` 會指出哪裡（JSON 語法錯在第幾行、物件名字不存在、SVG 壞掉、tag 和 tags 寫反、悄悄話太長、東西太多）。
 
-**做完先看一眼。** 加上 `--sheet`，build 完會把每一樣拿起來，拍正面和側面，拼成一張聯絡表（`禮物盒_sheet.png`），最上面還有打開的整盒和攤開的信：
+**做完先看一眼。** 加上 `--sheet`，build 完會把每一樣拿起來，拍正面和側面，拼成一張聯絡表（`禮物盒_sheet.png`）：最上面是打開的整盒和攤開的信，下面每一樣拍正面、側面、背面、俯視：
 
 ```bash
 python3 build.py 你的配方.json 禮物盒.html --sheet
+python3 build.py 你的配方.json 試做.html --sheet --only 3   # 只做、只拍第 3 樣，改一樣東西時不用等整盒
+python3 build.py 你的配方.json --validate                  # 只檢查配方，不做盒子
+python3 build.py --doctor                                   # 開工前檢查環境：字型壓縮、node、playwright、瀏覽器
 ```
 
 一張圖看完全部，比讀一份文件還省。看哪一樣最粗、哪裡藏住了、哪裡浮著，改那一樣再拍一次。這一步要 node 和 playwright 這個小套件（`npm i playwright`）。電腦上有 Chrome 或 Edge 會直接用它；都沒有才要再下載 playwright 自己的瀏覽器（`npx playwright install chromium`，約 150 MB）。拍不成的時候，build 會印出原因、一張「這盒有什麼」的小帳和一份文字自查清單，照著對一遍。
