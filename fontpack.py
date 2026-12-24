@@ -1,4 +1,4 @@
-"""Embed the handwriting fonts (Iansui, Caveat; SIL OFL) as base64 @font-face, subset to the characters a box uses."""
+"""Embed the handwriting fonts (Iansui, Xiaolai for simplified-only characters, Caveat; SIL OFL) as base64 @font-face, subset to the characters a box uses."""
 import argparse, base64, io, json, mimetypes, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONTS = os.path.join(HERE, "fonts")
@@ -61,11 +61,27 @@ def subset(data, cps):
 def font_css(text):
     cps = {ord(c) for c in text if ord(c) > 32}
     css, total = [], 0
+    # 簡體字：芫荽只有繁體，芫荽沒有的字（们、这、说……）從同一位作者系列的小賴字體補上，字形一樣是手寫風
+    xl, extra, small = os.path.join(FONTS, "xiaolai", "xiaolai-sc-extra-400-normal.woff2"), set(), None
+    if os.path.isfile(xl):
+        raw = open(xl, "rb").read()
+        try:
+            from fontTools.ttLib import TTFont
+            extra = set(TTFont(io.BytesIO(raw)).getBestCmap()) & cps
+        except ImportError:
+            extra = {c for c in cps if c >= 0x2e80}
+        if extra:
+            small = subset(raw, extra)
+            data = small or raw
+            total += len(data)
+            css.append("@font-face{font-family:'Hand';font-display:block;src:url(data:font/woff2;base64,%s) format('woff2');unicode-range:%s}"
+                       % (base64.b64encode(data).decode(), urange(extra)))
+    cps_ian = cps - extra if extra and small else cps
     ian = os.path.join(FONTS, "iansui")
     if os.path.isdir(ian):
         table = json.load(open(os.path.join(ian, "unicode.json"), encoding="utf-8"))
         for key, rng in table.items():
-            need = parse_range(rng) & cps
+            need = parse_range(rng) & cps_ian
             if not need:
                 continue
             name = "iansui-%s-400-normal.woff2" % key.strip("[]")

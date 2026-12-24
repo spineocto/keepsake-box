@@ -3,7 +3,8 @@ const hint = document.getElementById('hint');
 const HT = Object.assign({open:'點一下緞帶', pick:'拿一樣起來看看 · 點盒蓋可以蓋回去', turn:'拖著轉，翻到背面看悄悄話', back:'點旁邊放回去', turnPure:'拖著轉，轉到背面聽悄悄話', book:'點一下打開 · 拖著轉', bookTurn:'點右頁翻下一頁 · 點左頁翻回來', bookEnd:'點右邊闔上 · 點左頁翻回來'}, R.hints || {});
 // 純享版：不掛吊牌，轉到背面時悄悄話浮出來
 if (PETAL && !(R.hints && R.hints.pick)) HT.pick = '拿一樣起來看看 · 點包裝紙可以包回去';
-let pure = R.tags === false || /[?&]pure/.test(location.search);
+let pure = R.tags !== true || // 預設純享版：不掛吊牌，轉到背面悄悄話自己浮出來；"tags": true 才掛
+  /[?&]pure/.test(location.search);
 const tagBtn = document.getElementById('tagbtn'); if (!R.tagToggle) tagBtn.style.display = 'none'; const whisper = document.getElementById('whisper');
 function applyPure(){ tagBtn.textContent = pure ? '純享 · 不掛吊牌' : '掛著吊牌'; if (typeof picks !== 'undefined') picks.forEach(p => { if (p.userData.tag) p.userData.tag.visible = !pure; }); }
 tagBtn.onclick = e => { e.stopPropagation(); pure = !pure; applyPure(); if (state === 'held') say(pure ? HT.turnPure : HT.turn); };

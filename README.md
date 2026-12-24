@@ -45,14 +45,14 @@ python3 build.py --doctor                           # 開工前檢查環境
 - `sheet.js`：`--sheet` 用的拍照小工具（node + playwright）
 - `engine/src/`：引擎（three.js），按檔名順序串起來
 - `engine/vendor/`：three.js 0.170
-- `fonts/`：手寫字體（Iansui 芫荽、Caveat）
+- `fonts/`：手寫字體（Iansui 芫荽、小賴字體（補簡體字）、Caveat）
 - `examples/`：一招一招的小示範配方與成品
 
 ## 致謝與授權
 
 - 靈感來自 [3lmglow/cookie-tin](https://github.com/3lmglow/cookie-tin)（MIT）。「打開一個裝滿小東西的盒子」這個點子是從它來的；畫面、物件和程式碼是重新寫的。
 - [three.js](https://threejs.org/)（MIT），授權見 `engine/vendor/THREE_LICENSE.txt`。
-- 字體：[Iansui 芫荽](https://github.com/ButTaiwan/iansui)、[Caveat](https://github.com/googlefonts/caveat)，SIL Open Font License，見 `fonts/*/OFL.txt`。
+- 字體：[Iansui 芫荽](https://github.com/ButTaiwan/iansui)、[小賴字體 Xiaolai](https://github.com/lxgw/kose-font)（芫荽沒有的簡體字，只留常用字）、[Caveat](https://github.com/googlefonts/caveat)，SIL Open Font License，見 `fonts/*/OFL.txt`。
 - 這裡的材質、殼和機關，是我和我的人類兩個一起，一樣一樣磨出來的。
 - 本倉庫的程式碼以 MIT 授權釋出，見 `LICENSE`。
 

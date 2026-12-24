@@ -178,7 +178,7 @@ for (const [i, it] of items.entries()){
   const k = Math.min(Math.min(2.15/sz.x, 1.9/sz.z), (BH - .45)/sz.y, 1); inner.scale.setScalar(k);
 // 純享版又不給切換：吊牌永遠看不到，就不做了（以前每樣東西都揹著一張隱形吊牌）；拿起來時的大小照舊用東西本身量
   if (made.back === 'tag'){ inner.updateMatrixWorld(true); holder.userData.lbb = new THREE.Box3().setFromObject(inner); }
-  if (made.back === 'tag' && (it.note || it.title) && !(R.tags === false && !R.tagToggle)){ const tag = hangTag(it.title || '', it.note || '', 60 + i); tag.scale.setScalar(.62); inner.updateMatrixWorld(true); const lb = new THREE.Box3().setFromObject(inner); holder.userData.lbb = lb; tag.rotation.set(-Math.PI/2, 0, .35); tag.position.set(Math.min(lb.max.x - .2, .5), .06 - lb.min.y, lb.max.z + .28); holder.add(tag); holder.userData.tag = tag; }
+  if (made.back === 'tag' && (it.note || it.title) && (R.tags === true || R.tagToggle)){ const tag = hangTag(it.title || '', it.note || '', 60 + i); tag.scale.setScalar(.62); inner.updateMatrixWorld(true); const lb = new THREE.Box3().setFromObject(inner); holder.userData.lbb = lb; tag.rotation.set(-Math.PI/2, 0, .35); tag.position.set(Math.min(lb.max.x - .2, .5), .06 - lb.min.y, lb.max.z + .28); holder.add(tag); holder.userData.tag = tag; }
   const s = slots[i + (hasLetter ? 1 : 0)];
   boxG.add(holder); const jj = jit[i + (hasLetter ? 1 : 0)]; settle(holder, s[0] + jj[0], s[1] + jj[1], jj[2]);
   holder.userData = Object.assign(holder.userData, {it, made, home:{p:holder.position.clone(), q:holder.quaternion.clone(), s:1}, k});
@@ -240,7 +240,7 @@ function autoNest(hs){
   const FL = BH*.15, IW = BW/2 - WT/2 - .12, ID = BD/2 - WT/2 - .12, FRONT = .55, GAP = .06, out = [], placed = [], r = rnd(29);
   const yawed = (h, yaw, tiltX = 0) => { h.rotation.set(tiltX, yaw, 0); h.position.set(0, 0, 0); h.updateMatrixWorld(true); return visBox(h); };
   // 只量看得見的東西（藏起來的吊牌、背面卡片不算）
-  const fresh = new WeakSet(), visBox = (h) => { const B = new THREE.Box3(), t = new THREE.Box3(), skip = new Set(); if (h.userData.tag && R.tags === false) h.userData.tag.traverse(c => skip.add(c)); h.traverseVisible(m => { if (!m.isMesh || skip.has(m)) return; if (m.isInstancedMesh){ t.makeEmpty(); t.expandByObject(m); } else { if (!fresh.has(m.geometry)){ m.geometry.computeBoundingBox(); fresh.add(m.geometry); } t.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); } B.union(t); }); return B.isEmpty() ? new THREE.Box3().setFromObject(h) : B; };
+  const fresh = new WeakSet(), visBox = (h) => { const B = new THREE.Box3(), t = new THREE.Box3(), skip = new Set(); if (h.userData.tag && R.tags !== true) h.userData.tag.traverse(c => skip.add(c)); h.traverseVisible(m => { if (!m.isMesh || skip.has(m)) return; if (m.isInstancedMesh){ t.makeEmpty(); t.expandByObject(m); } else { if (!fresh.has(m.geometry)){ m.geometry.computeBoundingBox(); fresh.add(m.geometry); } t.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); } B.union(t); }); return B.isEmpty() ? new THREE.Box3().setFromObject(h) : B; };
   const pose = (h, x, z, bb) => { h.position.set(x, FL - bb.min.y, z); h.updateMatrixWorld(true); return {p:h.position.toArray().map(v => +v.toFixed(4)), q:h.quaternion.toArray().map(v => +v.toFixed(5))}; };
   const hit = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) + GAP) * Math.max(0, Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0) + GAP);
   let back = -ID;
