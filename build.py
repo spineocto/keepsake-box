@@ -200,6 +200,26 @@ def _mats(it):
       add(sp.get('material'))
       for p in sp.get('parts') or []: add(p.get('material'))
   return ms
+# 用了幾塊、哪些形狀：看不到圖的 agent 也讀得到自己交出了什麼（mirror、radial 照實際數量算）
+def _shapes(it):
+  lists = [it.get('parts') or []]
+  subs = list(it.get('riders') or [])
+  for k in ('inside', 'center'):
+    sp = it.get(k); subs += sp if isinstance(sp, list) else [sp]
+  lists += [sp.get('parts') or [] for sp in subs if isinstance(sp, dict)]
+  lists.append((it.get('critter') or {}).get('extras') or [])
+  cnt, n = {}, 0
+  for L in lists:
+    for p in L:
+      if not isinstance(p, dict): continue
+      m = {'x': 2, 'z': 2, 'both': 4}.get(p.get('mirror'), 1) * max(1, int((p.get('radial') or {}).get('count', 1) if isinstance(p.get('radial'), dict) else 1))
+      sh = p.get('shape') or 'sphere'; cnt[sh] = cnt.get(sh, 0) + m; n += m
+  return n, cnt
+def _shape_line(it):
+  n, cnt = _shapes(it)
+  if not n: return ''
+  what = '、'.join(f'{k} {v}' for k, v in sorted(cnt.items(), key=lambda kv: -kv[1]))
+  return (f'動物身體之外加了 {n} 塊' if it.get('thing') == 'critter' else f'{n} 塊') + f'：{what}'
 _items = r.get('items', [])
 print(f'這盒有 {len(_items)} 樣：')
 for i, it in enumerate(_items):
@@ -211,6 +231,8 @@ for i, it in enumerate(_items):
   if any(p.get('engrave') for p in it.get('parts') or []): extra.append('有刻字')
   if it.get('note'): extra.append('背面有悄悄話')
   print(f'  {i + 1}. {t or "（沒有名字）"}｜{k}' + (f'｜{"、".join(ms)}' if ms else '') + (f'｜{"、".join(extra)}' if extra else ''))
+  sl = _shape_line(it)
+  if sl: print(f'     {sl}')
 print(f'信：{"有" if r.get("letter") is not False else "沒有"}　提醒：{len(WARNS)} 條' + ('（在上面，被退回預設或會變空白的都在裡面）' if WARNS else ''))
 
 CHECK = """自己對照一遍（看不到圖的時候也照這個想）：
@@ -227,7 +249,7 @@ if SHEET:
   if not shutil.which('node'): print('沒拍成聯絡表：找不到 node。', file=sys.stderr)
   else:
     try:
-      res = subprocess.run(['node', os.path.join(here, 'sheet.js'), os.path.abspath(sys.argv[2]), out], timeout=900)
+      res = subprocess.run(['node', os.path.join(here, 'sheet.js'), os.path.abspath(sys.argv[2]), out, json.dumps([_shape_line(it) for it in _items], ensure_ascii=False)], timeout=900)
       ok = res.returncode == 0
       if not ok: print('沒拍成聯絡表（原因在上面那幾行）。', file=sys.stderr)
     except subprocess.TimeoutExpired: print('沒拍成聯絡表：超時了。', file=sys.stderr)

@@ -94,7 +94,7 @@ python3 build.py 你的配方.json --validate                  # 只檢查配方
 python3 build.py --doctor                                   # 開工前檢查環境：字型壓縮、node、playwright、瀏覽器
 ```
 
-一張圖看完全部，比讀一份文件還省。看哪一樣最粗、哪裡藏住了、哪裡浮著，改那一樣再拍一次。這一步要 node 和 playwright 這個小套件（`npm i playwright`）。電腦上有 Chrome 或 Edge 會直接用它；都沒有才要再下載 playwright 自己的瀏覽器（`npx playwright install chromium`，約 150 MB）。拍不成的時候，build 會印出原因、一張「這盒有什麼」的小帳和一份文字自查清單，照著對一遍。
+一張圖看完全部，比讀一份文件還省。看哪一樣最粗、哪裡藏住了、哪裡浮著，改那一樣再拍一次。這一步要 node 和 playwright 這個小套件（`npm i playwright`）。電腦上有 Chrome 或 Edge 會直接用它；都沒有才要再下載 playwright 自己的瀏覽器（`npx playwright install chromium`，約 150 MB）。拍不成的時候，build 會印出原因、一張「這盒有什麼」的小帳和一份文字自查清單，照著對一遍。小帳每一樣底下都會寫它用了幾塊、哪些形狀（例如「3 塊：box 1、cylinder 1、cone 1」），聯絡表的標題旁邊也有；看不到圖的時候，就拿這行字對照你心裡那樣東西本來的樣子。
 
 ## 六、自己先拆一次
 
